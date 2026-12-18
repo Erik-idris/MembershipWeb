@@ -46,11 +46,11 @@
                 </button>
                 @if($user->canViewReports())
                     <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-3 pb-1" style="font-size: 11px; letter-spacing: .06em;">Reports</div>
-                    <button type="button" class="btn text-start text-slate-300 d-flex align-items-center justify-content-between px-3 py-2 rounded-3" data-bs-toggle="collapse" data-bs-target="#desktopReportsMenu" aria-expanded="true">
+                    <button type="button" id="toggleReportsMenuBtn" class="btn text-start text-slate-300 d-flex align-items-center justify-content-between px-3 py-2 rounded-3">
                         <span><i class="fa-solid fa-chart-line fa-fw me-2"></i>Member Reports</span>
-                        <i class="fa-solid fa-chevron-down small"></i>
+                        <i class="fa-solid fa-chevron-down small" id="reportsChevron"></i>
                     </button>
-                    <div class="collapse show ps-2" id="desktopReportsMenu">
+                    <div class="ps-2" id="desktopReportsMenu">
                         <div class="d-flex flex-column gap-1 border-start border-secondary border-opacity-50 ps-2">
                             <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_sales_summary">Member Sales Summary</button>
                             <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_sales_detail">Member Sales Detail</button>
@@ -835,6 +835,11 @@ const TAB_TITLES = {
     'users': 'Branch Users & Access Control',
     'member-home': 'My Membership Profile'
 };
+
+$('#toggleReportsMenuBtn').on('click', function () {
+    $('#desktopReportsMenu').slideToggle(150);
+    $('#reportsChevron').toggleClass('fa-chevron-down fa-chevron-right');
+});
 
 $('.nav-tab-btn').on('click', function () {
     const tab = $(this).data('tab');
