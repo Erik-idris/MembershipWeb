@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BranchUser;
+use App\Support\BranchBranding;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,9 @@ class AuthController extends Controller
         if (Auth::check()) {
             return redirect()->route('dashboard');
         }
-        return view('auth.login');
+        return view('auth.login', [
+            'branding' => BranchBranding::get(),
+        ]);
     }
 
     public function login(Request $request)

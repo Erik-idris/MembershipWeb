@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Sign In — Branch Dashboard')
+@section('title', 'Sign In — DreamPos Membership')
 
 @section('content')
 <div class="min-vh-100 d-flex align-items-center justify-content-center p-3"
@@ -8,11 +8,17 @@
   <div class="card border-0 shadow-lg rounded-4 overflow-hidden w-100" style="max-width: 440px;">
     <div class="card-body p-4 p-md-5">
       <div class="text-center mb-4">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3"
-             style="width:60px;height:60px;">
-          <i class="fa-solid fa-store fs-3"></i>
-        </div>
-        <h4 class="fw-bold mb-1">DreamPos <span class="text-primary">Branch Portal</span></h4>
+        @if(!empty($branding['logo_url']))
+          <img src="{{ $branding['logo_url'] }}" alt="Branch Logo"
+               class="d-inline-block rounded-3 mb-3 object-fit-contain"
+               style="max-width: 140px; max-height: 64px;">
+        @else
+          <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3"
+               style="width:60px;height:60px;">
+            <i class="fa-solid fa-store fs-3"></i>
+          </div>
+        @endif
+        <h4 class="fw-bold mb-1">DreamPos <span class="text-primary">Membership</span></h4>
         <p class="text-muted small mb-0">Sign in to manage your branch outlets, members, rewards &amp; reports</p>
       </div>
 

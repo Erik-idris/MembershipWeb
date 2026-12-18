@@ -1,20 +1,31 @@
 @extends('layouts.app')
 
-@section('title', 'Branch Dashboard — ' . ($branchInfo->Nama ?? 'DreamPOS Membership'))
+@section('title', ($branding['brand_title'] ?? 'Din Taifung Membership') . ' — DreamPos Membership')
 
 @section('content')
 <div class="min-vh-100 d-flex flex-column flex-lg-row bg-slate-100">
     {{-- Desktop Sidebar --}}
     <aside class="d-none d-lg-flex flex-column flex-shrink-0 bg-slate-900 text-white" style="width: 268px; min-height: 100vh;">
         <div class="p-4 border-bottom border-secondary border-opacity-25">
-            <div class="d-flex align-items-center gap-2">
-                <div class="rounded-3 bg-primary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
-                    <i class="fa-solid fa-store text-white"></i>
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                    <div id="sidebar-logo-box" class="rounded-3 bg-primary d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden" style="width: 38px; height: 38px;">
+                        @if(!empty($branding['logo_url']))
+                            <img src="{{ $branding['logo_url'] }}" alt="Logo" class="w-100 h-100 object-fit-cover bg-white">
+                        @else
+                            <i class="fa-solid fa-store text-white"></i>
+                        @endif
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="fw-bold text-truncate" id="sidebar-brand-title">{{ $branding['brand_title'] }}</div>
+                        <div class="text-xs text-slate-400">Single-Branch Membership</div>
+                    </div>
                 </div>
-                <div class="overflow-hidden">
-                    <div class="fw-bold text-truncate">{{ $branchInfo->Nama ?? 'Branch Portal' }}</div>
-                    <div class="text-xs text-slate-400">Single-Branch Membership</div>
-                </div>
+                @if($user->isManagementAll())
+                    <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-slate-400" data-bs-toggle="modal" data-bs-target="#brandingModal" title="Customize Logo &amp; Title">
+                        <i class="fa-solid fa-image"></i>
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -34,9 +45,24 @@
                     <i class="fa-solid fa-gift fa-fw"></i> <span>Rewards</span>
                 </button>
                 @if($user->canViewReports())
-                    <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="reports">
-                        <i class="fa-solid fa-chart-line fa-fw"></i> <span>Member Report</span>
+                    <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-3 pb-1" style="font-size: 11px; letter-spacing: .06em;">Reports</div>
+                    <button type="button" class="btn text-start text-slate-300 d-flex align-items-center justify-content-between px-3 py-2 rounded-3" data-bs-toggle="collapse" data-bs-target="#desktopReportsMenu" aria-expanded="true">
+                        <span><i class="fa-solid fa-chart-line fa-fw me-2"></i>Member Reports</span>
+                        <i class="fa-solid fa-chevron-down small"></i>
                     </button>
+                    <div class="collapse show ps-2" id="desktopReportsMenu">
+                        <div class="d-flex flex-column gap-1 border-start border-secondary border-opacity-50 ps-2">
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_sales_summary">Member Sales Summary</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_sales_detail">Member Sales Detail</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="top_member_spending">Top Member Spending</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="top_member_visit">Top Member Visit</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_trans_point">Member Trans Point</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_tambahan_point">Member Bonus Point</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_pos_transaksi">Member POS Transactions</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_reward_point">Member Reward Point</button>
+                            <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-2 py-1 rounded-2" data-tab="reports" data-report="member_point_edit">Point Adjustment History</button>
+                        </div>
+                    </div>
                 @endif
                 @if($user->isManagementAll())
                     <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-3 pb-1" style="font-size: 11px; letter-spacing: .06em;">Administration</div>
@@ -73,8 +99,13 @@
     {{-- Mobile Offcanvas Sidebar --}}
     <div class="offcanvas offcanvas-start bg-slate-900 text-white" tabindex="-1" id="mobileSidebar" style="width: 270px;">
         <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
-            <h5 class="offcanvas-title fw-bold">
-                <i class="fa-solid fa-store me-2 text-primary"></i>{{ $branchInfo->Nama ?? 'Branch Portal' }}
+            <h5 class="offcanvas-title fw-bold d-flex align-items-center gap-2">
+                @if(!empty($branding['logo_url']))
+                    <img src="{{ $branding['logo_url'] }}" alt="Logo" class="rounded-2 bg-white object-fit-cover" style="width:28px;height:28px;">
+                @else
+                    <i class="fa-solid fa-store text-primary"></i>
+                @endif
+                <span>{{ $branding['brand_title'] }}</span>
             </h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
@@ -94,9 +125,16 @@
                         <i class="fa-solid fa-gift fa-fw"></i> <span>Rewards</span>
                     </button>
                     @if($user->canViewReports())
-                        <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="reports" data-bs-dismiss="offcanvas">
-                            <i class="fa-solid fa-chart-line fa-fw"></i> <span>Member Report</span>
-                        </button>
+                        <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-2 pb-1" style="font-size: 11px; letter-spacing: .06em;">Member Reports</div>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_sales_summary" data-bs-dismiss="offcanvas">Member Sales Summary</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_sales_detail" data-bs-dismiss="offcanvas">Member Sales Detail</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="top_member_spending" data-bs-dismiss="offcanvas">Top Member Spending</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="top_member_visit" data-bs-dismiss="offcanvas">Top Member Visit</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_trans_point" data-bs-dismiss="offcanvas">Member Trans Point</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_tambahan_point" data-bs-dismiss="offcanvas">Member Bonus Point</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_pos_transaksi" data-bs-dismiss="offcanvas">Member POS Transactions</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_reward_point" data-bs-dismiss="offcanvas">Member Reward Point</button>
+                        <button type="button" class="nav-tab-btn btn btn-sm text-start text-slate-300 px-3 py-1 rounded-2" data-tab="reports" data-report="member_point_edit" data-bs-dismiss="offcanvas">Point Adjustment History</button>
                     @endif
                     @if($user->isManagementAll())
                         <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="users" data-bs-dismiss="offcanvas">
@@ -396,17 +434,23 @@
                     </div>
                 </section>
 
-                {{-- ==================== TAB 5: MEMBER REPORT ==================== --}}
+                {{-- ==================== TAB 5: MEMBER REPORTS (DreamPos-WebReport) ==================== --}}
                 <section id="tab-reports" class="tab-panel d-none">
                     <div class="card border-0 shadow-sm mb-3">
                         <div class="card-body">
                             <div class="row g-2 align-items-end">
-                                <div class="col-6 col-md-2">
-                                    <label class="form-label small fw-semibold">Report Type</label>
-                                    <select id="rep-type" class="form-select form-select-sm">
-                                        <option value="detail">Transaction Detail</option>
-                                        <option value="summary_member">Member Summary</option>
-                                        <option value="point_ledger">Point Ledger</option>
+                                <div class="col-12 col-md-3">
+                                    <label class="form-label small fw-semibold">Membership Report</label>
+                                    <select id="rep-type" class="form-select form-select-sm" onchange="loadReport()">
+                                        <option value="member_sales_summary">Member Sales Summary</option>
+                                        <option value="member_sales_detail">Member Sales Detail</option>
+                                        <option value="top_member_spending">Top Member Spending</option>
+                                        <option value="top_member_visit">Top Member Visit</option>
+                                        <option value="member_trans_point">Member Trans Point</option>
+                                        <option value="member_tambahan_point">Member Bonus Point</option>
+                                        <option value="member_pos_transaksi">Member POS Transactions</option>
+                                        <option value="member_reward_point">Member Reward Point</option>
+                                        <option value="member_point_edit">Point Adjustment History</option>
                                     </select>
                                 </div>
                                 <div class="col-6 col-md-2">
@@ -417,6 +461,15 @@
                                     <label class="form-label small fw-semibold">To Date</label>
                                     <input type="date" id="rep-to" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
                                 </div>
+                                <div class="col-6 col-md-1">
+                                    <label class="form-label small fw-semibold">Brand</label>
+                                    <select id="rep-brand" class="form-select form-select-sm">
+                                        <option value="0">All</option>
+                                        @foreach($brands as $b)
+                                            <option value="{{ $b->ID }}">{{ $b->Name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <div class="col-6 col-md-2">
                                     <label class="form-label small fw-semibold">Outlet</label>
                                     <select id="rep-outlet" class="form-select form-select-sm">
@@ -426,13 +479,13 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-2">
-                                    <label class="form-label small fw-semibold">Member No</label>
-                                    <input type="text" id="rep-member" class="form-control form-control-sm" placeholder="Optional">
+                                <div class="col-6 col-md-1">
+                                    <label class="form-label small fw-semibold">Member</label>
+                                    <input type="text" id="rep-member" class="form-control form-control-sm" placeholder="No">
                                 </div>
-                                <div class="col-6 col-md-2 d-flex gap-1">
-                                    <button type="button" class="btn btn-primary btn-sm flex-grow-1" onclick="loadReport()">
-                                        <i class="fa-solid fa-play me-1"></i> Run
+                                <div class="col-6 col-md-1 d-flex gap-1">
+                                    <button type="button" class="btn btn-primary btn-sm flex-grow-1" onclick="loadReport()" title="Run Report">
+                                        <i class="fa-solid fa-play"></i>
                                     </button>
                                     <button type="button" class="btn btn-outline-success btn-sm" onclick="exportReportCsv()" title="Export CSV">
                                         <i class="fa-solid fa-file-csv"></i>
@@ -711,6 +764,36 @@
         </div>
     </div>
 </div>
+{{-- Branch Branding Modal --}}
+<div class="modal fade" id="brandingModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-image me-2 text-primary"></i>Branch Logo &amp; Branding</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="branding-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Display Title</label>
+                        <input type="text" name="brand_title" id="b-title" class="form-control" value="{{ $branding['brand_title'] }}" maxlength="80" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Upload Branch Logo (PNG, JPG, SVG, WEBP &bull; max 2MB)</label>
+                        <input type="file" name="logo" id="b-logo" class="form-control" accept=".png,.jpg,.jpeg,.svg,.webp">
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetBranding()">Reset Default</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Branding</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endif
 @endsection
 
@@ -755,11 +838,17 @@ const TAB_TITLES = {
 
 $('.nav-tab-btn').on('click', function () {
     const tab = $(this).data('tab');
+    const reportKey = $(this).data('report');
     $('.nav-tab-btn').removeClass('active bg-primary text-white').addClass('text-slate-300');
-    $(`.nav-tab-btn[data-tab="${tab}"]`).addClass('active bg-primary text-white').removeClass('text-slate-300');
+    if (reportKey) {
+        $(`.nav-tab-btn[data-report="${reportKey}"]`).addClass('active bg-primary text-white').removeClass('text-slate-300');
+        $('#rep-type').val(reportKey);
+    } else {
+        $(`.nav-tab-btn[data-tab="${tab}"]`).addClass('active bg-primary text-white').removeClass('text-slate-300');
+    }
     $('.tab-panel').addClass('d-none');
     $('#tab-' + tab).removeClass('d-none');
-    $('#page-title').text(TAB_TITLES[tab] || 'Dashboard');
+    $('#page-title').text(reportKey ? $('#rep-type option:selected').text() : (TAB_TITLES[tab] || 'Dashboard'));
 
     if (tab === 'levels') loadMemberLevels();
     if (tab === 'members') loadMembers(memberPage);
@@ -971,32 +1060,74 @@ function loadRewards() {
     });
 }
 
-// ==================== 5. MEMBER REPORT ====================
+// ==================== 5. MEMBER REPORTS (DreamPos-WebReport) ====================
 function loadReport() {
     const type = $('#rep-type').val();
+    $('#page-title').text($('#rep-type option:selected').text() || 'Membership Report');
     $.get('/portal-api/reports/member-transactions', {
         report_type: type,
         date_from: $('#rep-from').val(),
         date_to: $('#rep-to').val(),
+        brand_id: $('#rep-brand').val(),
         outlet_id: $('#rep-outlet').val(),
         member_no: $('#rep-member').val()
     }).done(res => {
         cachedReportRows = res.rows || [];
         const canRev = res.can_view_revenue !== false;
+        const revTxt = v => canRev ? fmtNum(v) : '<span class="text-muted">Restricted</span>';
         const s = res.summary || {};
-        const cards = type === 'point_ledger'
-            ? [
-                ['Ledger Entries', fmtNum(s.total_rows)],
-                ['Total Earned', fmtNum(s.total_earn) + ' pts'],
-                ['Total Redeemed', fmtNum(s.total_redeem) + ' pts'],
-                ['Unique Members', fmtNum(s.unique_members)]
-            ]
-            : [
-                ['Transactions', fmtNum(s.total_trx)],
-                ['Grand Total (Rp)', canRev ? fmtNum(s.grand_total) : 'Restricted'],
-                ['Points Earned', fmtNum(s.total_points)],
-                ['Unique Members', fmtNum(s.unique_members)]
-            ];
+
+        let cards = [];
+        if (type === 'member_sales_summary') {
+            cards = [['Members', fmtNum(s.total_members)], ['Transactions', fmtNum(s.total_trx)], ['Grand Total (Rp)', canRev ? fmtNum(s.grand_total) : 'Restricted'], ['Total Discount (Rp)', canRev ? fmtNum(s.total_disc) : 'Restricted']];
+            $('#rep-thead').html('<tr><th>Member No</th><th>Name</th><th class="text-end">Trx</th><th class="text-end">Subtotal</th><th class="text-end">Tax</th><th class="text-end">Service</th><th class="text-end">Disc</th><th class="text-end">Total</th></tr>');
+            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
+                <td class="fw-semibold">${esc(r.Number)}</td><td>${esc(r.Name)}</td><td class="text-end">${fmtNum(r.TrxCount)}</td>
+                <td class="text-end">${revTxt(r.Subtotal)}</td><td class="text-end">${revTxt(r.Tax)}</td><td class="text-end">${revTxt(r.Service)}</td>
+                <td class="text-end">${revTxt(r.Disc)}</td><td class="text-end fw-bold">${revTxt(r.Total)}</td>
+            </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No data in range.</td></tr>');
+        } else if (type === 'member_sales_detail') {
+            cards = [['Line Items', fmtNum(s.total_rows)], ['Total Qty', fmtNum(s.total_qty)], ['Item Total (Rp)', canRev ? fmtNum(s.grand_total) : 'Restricted'], ['Unique Members', fmtNum(s.unique_members)]];
+            $('#rep-thead').html('<tr><th>Member No</th><th>Name</th><th>Sales No</th><th>Date</th><th>Outlet</th><th>Item</th><th class="text-end">Qty</th><th class="text-end">Item Total</th></tr>');
+            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
+                <td class="fw-semibold">${esc(r.Number)}</td><td>${esc(r.Name)}</td><td>${esc(r.SalesNo)}</td>
+                <td>${esc(r.TransDate)}</td><td>${esc(r.OutletName)}</td><td>${esc(r.ItemName)}</td>
+                <td class="text-end">${fmtNum(r.Qty)}</td><td class="text-end fw-bold">${revTxt(r.ItemTotal)}</td>
+            </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No data in range.</td></tr>');
+        } else if (type === 'top_member_spending' || type === 'top_member_visit') {
+            cards = [['Top Members', fmtNum(s.top_count)], ['Total Visits', fmtNum(s.total_visit)], ['Total Spent (Rp)', canRev ? fmtNum(s.grand_total) : 'Restricted']];
+            $('#rep-thead').html('<tr><th>#</th><th>Member No</th><th>Name</th><th class="text-end">Visits</th><th class="text-end">Total Spent</th></tr>');
+            $('#rep-tbody').html(cachedReportRows.map((r, i) => `<tr>
+                <td><span class="badge bg-primary-subtle text-primary">#${i + 1}</span></td>
+                <td class="fw-semibold">${esc(r.Number)}</td><td>${esc(r.Name)}</td>
+                <td class="text-end">${fmtNum(r.VisitQty)}</td><td class="text-end fw-bold">${revTxt(r.TotalSpent)}</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No data in range.</td></tr>');
+        } else if (['member_trans_point', 'member_pos_transaksi', 'member_reward_point'].includes(type)) {
+            cards = [['Entries', fmtNum(s.total_rows)], ['Earned Pts', fmtNum(s.total_earn)], ['Redeemed Pts', fmtNum(s.total_redeem)], ['Unique Members', fmtNum(s.unique_members)]];
+            $('#rep-thead').html('<tr><th>Member No</th><th>Name</th><th>Outlet</th><th>Sales No</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Point Get</th><th class="text-end">Before</th><th class="text-end">Current</th><th>Type</th></tr>');
+            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
+                <td class="fw-semibold">${esc(r.Number)}</td><td>${esc(r.Name)}</td><td>${esc(r.OlName || r.OlNumber)}</td>
+                <td>${esc(r.SalesNo)}</td><td>${esc(r.TransDate)}</td><td class="text-end">${revTxt(r.Total)}</td>
+                <td class="text-end fw-bold">${fmtNum(r.PointGet)}</td><td class="text-end">${fmtNum(r.PointBefore)}</td>
+                <td class="text-end">${fmtNum(r.CurrentPoints)}</td><td><span class="badge bg-light text-dark border">${esc(r.FlagLabel)}</span></td>
+            </tr>`).join('') || '<tr><td colspan="10" class="text-center text-muted py-4">No data in range.</td></tr>');
+        } else if (type === 'member_tambahan_point') {
+            cards = [['Bonus Entries', fmtNum(s.total_rows)], ['Total Bonus Pts', fmtNum(s.total_earn)], ['Unique Members', fmtNum(s.unique_members)]];
+            $('#rep-thead').html('<tr><th>Member No</th><th>Name</th><th>Date</th><th class="text-end">Bonus Points</th><th class="text-end">Before</th><th class="text-end">Current</th><th>User</th></tr>');
+            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
+                <td class="fw-semibold">${esc(r.Number)}</td><td>${esc(r.Name)}</td><td>${esc(r.TransDate)}</td>
+                <td class="text-end fw-bold text-success">${fmtNum(r.PointGet)}</td><td class="text-end">${fmtNum(r.PointBefore)}</td>
+                <td class="text-end">${fmtNum(r.CurrentPoints)}</td><td>${esc(r.Usr || '-')}</td>
+            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No data in range.</td></tr>');
+        } else if (type === 'member_point_edit') {
+            cards = [['Adjustments', fmtNum(s.total_rows)], ['Net Adjusted Pts', fmtNum(s.total_adjusted)], ['Unique Members', fmtNum(s.unique_members)]];
+            $('#rep-thead').html('<tr><th>Admin User</th><th>BusiDate</th><th>Member No</th><th>Name</th><th class="text-end">Point Adjusted</th><th class="text-end">Point Before</th><th>Notes</th></tr>');
+            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
+                <td>${esc(r.Usr)}</td><td>${esc(r.Busidate)}</td><td class="fw-semibold">${esc(r.Number)}</td>
+                <td>${esc(r.Name)}</td><td class="text-end fw-bold">${fmtNum(r.PointGet)}</td>
+                <td class="text-end">${fmtNum(r.PointBefore)}</td><td>${esc(r.Notes || '-')}</td>
+            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No data in range.</td></tr>');
+        }
 
         $('#rep-summary-cards').html(cards.map(([lbl, val]) => `
             <div class="col-6 col-lg-3">
@@ -1005,29 +1136,7 @@ function loadReport() {
                     <div class="h5 fw-bold mb-0 mt-1">${val}</div>
                 </div></div>
             </div>`).join(''));
-
-        if (type === 'summary_member') {
-            $('#rep-thead').html('<tr><th>Member No</th><th>Name</th><th>Phone</th><th class="text-end">Trx</th><th class="text-end">Grand Total</th><th class="text-end">Earned Pts</th><th class="text-end">Current Pts</th></tr>');
-            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
-                <td>${esc(r.MemberNo)}</td><td>${esc(r.MemberName)}</td><td>${esc(r.MobileNo)}</td>
-                <td class="text-end">${fmtNum(r.TrxCount)}</td><td class="text-end">${fmtNum(r.GrandTotal)}</td>
-                <td class="text-end">${fmtNum(r.TotalPointEarned)}</td><td class="text-end fw-bold">${fmtNum(r.CurrentPoints)}</td>
-            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No data in range.</td></tr>');
-        } else if (type === 'point_ledger') {
-            $('#rep-thead').html('<tr><th>Date</th><th>Ref</th><th>Member</th><th>Outlet</th><th>Type</th><th class="text-end">Points</th><th>Notes</th></tr>');
-            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
-                <td>${esc(r.TransDate)}</td><td>${esc(r.SalesNo)}</td><td>${esc(r.MemberNo)} - ${esc(r.MemberName)}</td>
-                <td>${esc(r.OutletName)}</td><td>${esc(r.TrxType)}</td><td class="text-end fw-bold">${fmtNum(r.PointGet)}</td><td>${esc(r.Notes)}</td>
-            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No data in range.</td></tr>');
-        } else {
-            $('#rep-thead').html('<tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Member</th><th class="text-end">Total</th><th class="text-end">Pts</th><th>Payment</th></tr>');
-            $('#rep-tbody').html(cachedReportRows.map(r => `<tr>
-                <td>${esc(r.SalesNo)}</td><td>${esc(r.TransDate)}</td><td>${esc(r.OutletName)}</td>
-                <td>${esc(r.MemberNo)} - ${esc(r.MemberName)}</td><td class="text-end">${fmtNum(r.Total)}</td>
-                <td class="text-end">${fmtNum(r.PointEarned)}</td><td>${esc(r.PaymentName)}</td>
-            </tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No data in range.</td></tr>');
-        }
-    });
+    }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load report.', 'danger'));
 }
 
 function exportReportCsv() {
@@ -1164,6 +1273,36 @@ function restoreUser(id, username) {
     $.post(`/portal-api/users/${id}/restore`)
         .done(res => { showAlert(res.message); loadUsers(); })
         .fail(xhr => showAlert(xhr.responseJSON?.error || 'Failed to restore user.', 'danger'));
+}
+
+$('#branding-form').on('submit', function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    $.ajax({
+        url: '/portal-api/branding',
+        method: 'POST',
+        data: fd,
+        processData: false,
+        contentType: false
+    }).done(res => {
+        bootstrap.Modal.getInstance(document.getElementById('brandingModal')).hide();
+        showAlert(res.message);
+        $('#sidebar-brand-title').text(res.branding.brand_title);
+        if (res.branding.logo_url) {
+            $('#sidebar-logo-box').html(`<img src="${res.branding.logo_url}" alt="Logo" class="w-100 h-100 object-fit-cover bg-white">`);
+        }
+    }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to update branding.', 'danger'));
+});
+
+function resetBranding() {
+    if (!confirm('Reset branch logo & title to default?')) return;
+    $.ajax({ url: '/portal-api/branding', method: 'DELETE' })
+        .done(res => {
+            bootstrap.Modal.getInstance(document.getElementById('brandingModal')).hide();
+            showAlert(res.message);
+            $('#sidebar-brand-title').text(res.branding.brand_title);
+            $('#sidebar-logo-box').html('<i class="fa-solid fa-store text-white"></i>');
+        });
 }
 
 // ==================== MEMBER PORTAL HOME ====================

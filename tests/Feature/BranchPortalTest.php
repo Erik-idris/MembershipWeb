@@ -31,6 +31,23 @@ class BranchPortalTest extends TestCase
         $this->actingAs($admin)->getJson('/portal-api/outlets')->assertStatus(200)->assertJsonStructure(['brands', 'outlets']);
         $this->actingAs($admin)->getJson('/portal-api/rewards-matrix')->assertStatus(200)->assertJsonStructure(['rewards']);
         $this->actingAs($admin)->getJson('/portal-api/reports/member-transactions?report_type=detail')->assertStatus(200)->assertJsonStructure(['summary', 'rows']);
+        foreach ([
+            'member_sales_summary',
+            'member_sales_detail',
+            'top_member_spending',
+            'top_member_visit',
+            'member_trans_point',
+            'member_tambahan_point',
+            'member_pos_transaksi',
+            'member_reward_point',
+            'member_point_edit',
+        ] as $rptType) {
+            $this->actingAs($admin)
+                ->getJson('/portal-api/reports/member-transactions?report_type=' . $rptType)
+                ->assertStatus(200)
+                ->assertJsonPath('report_type', $rptType)
+                ->assertJsonStructure(['summary', 'rows']);
+        }
         $this->actingAs($admin)->getJson('/portal-api/users')->assertStatus(200)->assertJsonStructure(['users', 'outlets']);
     }
 

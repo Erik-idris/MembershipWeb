@@ -44,5 +44,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/users/{id}', [BranchDashboardController::class, 'updateBranchUser']);
         Route::delete('/users/{id}', [BranchDashboardController::class, 'softDeleteBranchUser']);
         Route::post('/users/{id}/restore', [BranchDashboardController::class, 'restoreBranchUser']);
+
+        // Branch Branding / Logo
+        Route::post('/branding', [BranchDashboardController::class, 'updateBranding']);
+        Route::delete('/branding', [BranchDashboardController::class, 'resetBranding']);
     });
 });
