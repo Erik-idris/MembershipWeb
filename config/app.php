@@ -15,6 +15,10 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'version' => env('APP_VERSION', '1.0.0'),
+
+    'version_updated_at' => env('APP_VERSION_UPDATED_AT', '21 Dec 2026'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

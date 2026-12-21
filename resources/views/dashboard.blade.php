@@ -18,7 +18,8 @@
                     </h1>
                     <div class="text-xs text-muted">
                         <strong>{{ $branchInfo->Nama ?? 'Din Taifung' }}</strong> &bull;
-                        Accessible Outlets: <strong>{{ $outlets->count() }}</strong>
+                        Accessible Outlets: <strong>{{ $outlets->count() }}</strong> &bull;
+                        <span>v{{ config('app.version') }} ({{ config('app.version_updated_at') }})</span>
                     </div>
                 </div>
             </div>

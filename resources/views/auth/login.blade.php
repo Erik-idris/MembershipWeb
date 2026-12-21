@@ -72,6 +72,11 @@
           <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
         </button>
       </form>
+
+      <div class="text-center text-muted small mt-4 pt-3 border-top">
+        <i class="fa-solid fa-code-branch me-1"></i>Version <strong>v{{ config('app.version') }}</strong>
+        &bull; Updated {{ config('app.version_updated_at') }}
+      </div>
     </div>
   </div>
 </div>

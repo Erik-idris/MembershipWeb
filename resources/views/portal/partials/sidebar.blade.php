@@ -168,6 +168,9 @@
                     <i class="fa-solid fa-right-from-bracket me-1"></i> Sign Out
                 </button>
             </form>
+            <div class="text-center text-indigo-200 mt-2" style="font-size: 11px;">
+                v{{ config('app.version') }} &bull; Updated {{ config('app.version_updated_at') }}
+            </div>
         </div>
     </aside>
 
@@ -315,6 +318,9 @@
                         <i class="fa-solid fa-right-from-bracket me-1"></i> Sign Out
                     </button>
                 </form>
+                <div class="text-center text-slate-400 mt-2" style="font-size: 11px;">
+                    v{{ config('app.version') }} &bull; Updated {{ config('app.version_updated_at') }}
+                </div>
             </div>
         </div>
     </div>
