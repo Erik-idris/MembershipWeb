@@ -32,7 +32,10 @@ class BranchPortalTest extends TestCase
         $this->actingAs($admin)->getJson('/portal-api/rewards-matrix')->assertStatus(200)->assertJsonStructure(['rewards']);
         $this->actingAs($admin)->getJson('/portal-api/executive-dashboard')
             ->assertStatus(200)
-            ->assertJsonStructure(['kpi', 'birthdays', 'top_spend', 'top_qty', 'active_members']);
+            ->assertJsonStructure(['kpi', 'charts' => ['daily_sales', 'daily_points'], 'birthdays', 'top_spend', 'top_qty', 'active_members']);
+        $this->actingAs($admin)->getJson('/portal-api/audit-logs')
+            ->assertStatus(200)
+            ->assertJsonStructure(['logs']);
         $firstMember = DB::table('cld_member')->where('IsDeleted', 0)->value('Number');
         if ($firstMember) {
             $this->actingAs($admin)->getJson('/portal-api/executive-dashboard/member-history/' . $firstMember)

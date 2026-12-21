@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <!-- FontAwesome 6.5 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <!-- Chart.js 4.4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <!-- Tailwind CSS (preflight disabled so Bootstrap components stay 100% intact) -->
   <script>
     window.tailwind = { config: { corePlugins: { preflight: false } } };
@@ -19,9 +21,18 @@
   <style>
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #f1f5f9;
+      background-color: #f8fafc;
       color: #0f172a;
       font-size: 14px;
+    }
+    .table {
+      font-variant-numeric: tabular-nums;
+    }
+    .table-responsive thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: #f8fafc;
     }
     .sidebar-dark {
       background: #1e293b;

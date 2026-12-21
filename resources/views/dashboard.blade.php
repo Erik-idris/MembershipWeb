@@ -142,7 +142,10 @@
 @if($user->isManagementAll())
                     <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-3 pb-1" style="font-size: 11px; letter-spacing: .06em;">Administration</div>
                     <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="users">
-                        <i class="fa-solid fa-user-shield fa-fw"></i> <span>Branch Users</span>
+                        <i class="fa-solid fa-user-shield fa-fw text-sky-300"></i> <span>Branch Users</span>
+                    </button>
+                    <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="audit">
+                        <i class="fa-solid fa-clipboard-list fa-fw text-amber-300"></i> <span>Audit Log</span>
                     </button>
                 @endif
             @else
@@ -288,7 +291,10 @@
 
 @if($user->isManagementAll())
                         <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="users" data-bs-dismiss="offcanvas">
-                            <i class="fa-solid fa-user-shield fa-fw"></i> <span>Branch Users</span>
+                            <i class="fa-solid fa-user-shield fa-fw text-sky-300"></i> <span>Branch Users</span>
+                        </button>
+                        <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="audit" data-bs-dismiss="offcanvas">
+                            <i class="fa-solid fa-clipboard-list fa-fw text-amber-300"></i> <span>Audit Log</span>
                         </button>
                     @endif
                 @else
@@ -332,6 +338,9 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <span id="global-loader" class="badge bg-light text-primary border d-none align-items-center gap-1 px-2 py-1">
+                    <span class="spinner-border spinner-border-sm" role="status"></span> Loading...
+                </span>
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-none d-sm-inline-flex align-items-center gap-1 px-2 py-1">
                     <i class="fa-solid fa-user-check"></i> {{ $user->Usr }} ({{ $user->roleLabel() }})
                 </span>
@@ -465,6 +474,28 @@
                                         <div class="small text-muted text-truncate" id="kpi-active-rev">Revenue: Rp 0</div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- P1-1: Trend Charts --}}
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-lg-6">
+                            <div class="dash-panel p-3 h-100 mb-0">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-chart-area text-primary me-2"></i>Daily Member Revenue &amp; Visits</h3>
+                                    <span class="text-xs text-muted">Selected Period</span>
+                                </div>
+                                <div style="height: 220px;"><canvas id="chart-daily-sales"></canvas></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="dash-panel p-3 h-100 mb-0">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-coins text-success me-2"></i>Points Earned vs Redeemed</h3>
+                                    <span class="text-xs text-muted">Selected Period</span>
+                                </div>
+                                <div style="height: 220px;"><canvas id="chart-daily-points"></canvas></div>
                             </div>
                         </div>
                     </div>
@@ -1233,6 +1264,34 @@
                             </div>
                         </div>
                     </section>
+
+                    {{-- ==================== TAB 8: AUDIT LOG (P0-3, management_all ONLY) ==================== --}}
+                    <section id="tab-audit" class="tab-panel d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <div>
+                                <h2 class="h6 fw-bold mb-0">Portal Activity Audit Log</h2>
+                                <div class="small text-muted">Tracks changes to point rules, tiers, settings, and branch user access.</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-light border" onclick="loadAuditLogs()"><i class="fa-solid fa-rotate me-1"></i>Refresh</button>
+                        </div>
+                        <div class="card border-0 shadow-sm">
+                            <div class="table-responsive" style="max-height: 540px;">
+                                <table class="table table-hover align-middle mb-0 small">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Actor</th>
+                                            <th>Action</th>
+                                            <th>Target</th>
+                                            <th>Summary</th>
+                                            <th>IP</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="audit-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
                 @endif
             @else
                 {{-- ==================== MEMBER PORTAL HOME ==================== --}}
@@ -1802,8 +1861,15 @@ const TAB_TITLES = {
     'rewards': 'Rewards & Outlet Availability',
     'reports': 'Member Transaction Report',
     'users': 'Branch Users & Access Control',
+    'audit': 'Portal Activity Audit Log',
     'member-home': 'My Membership Profile'
 };
+
+$(document).ajaxStart(() => $('#global-loader').removeClass('d-none').addClass('d-inline-flex'));
+$(document).ajaxStop(() => $('#global-loader').addClass('d-none').removeClass('d-inline-flex'));
+
+let execSalesChart = null;
+let execPointsChart = null;
 
 $('#toggleReportsMenuBtn').on('click', function () {
     $('#desktopReportsMenu').slideToggle(150);
@@ -1832,7 +1898,13 @@ $('.nav-tab-btn').on('click', function () {
     if (tab === 'rewards') loadRewards();
     if (tab === 'reports') loadReport();
     if (tab === 'users') loadUsers();
+    if (tab === 'audit') loadAuditLogs();
     if (tab === 'member-home') loadMemberHome();
+
+    const newHash = reportKey ? `#reports/${reportKey}` : `#${tab}`;
+    if (window.location.hash !== newHash) {
+        history.replaceState(null, '', newHash);
+    }
 });
 
 // ==================== 1. MEMBER LEVEL & POINTS ====================
@@ -2570,7 +2642,52 @@ function loadExecutiveDashboard() {
 
         $('#exec-top-spend-tbody').html(renderRankRows(res.top_spend));
         $('#exec-top-qty-tbody').html(renderRankRows(res.top_qty));
+        renderExecCharts(res.charts || {}, cachedExecCanRev);
     }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load Executive Dashboard.', 'danger'));
+}
+
+function renderExecCharts(charts, canRev) {
+    if (typeof Chart === 'undefined') return;
+    const sales = charts.daily_sales || [];
+    const points = charts.daily_points || [];
+
+    if (execSalesChart) execSalesChart.destroy();
+    const salesCtx = document.getElementById('chart-daily-sales');
+    if (salesCtx) {
+        const datasets = [
+            { label: 'Visits', data: sales.map(x => x.visits), type: 'line', borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, yAxisID: canRev ? 'y1' : 'y' }
+        ];
+        if (canRev) {
+            datasets.unshift({ label: 'Revenue (Rp)', data: sales.map(x => x.revenue || 0), backgroundColor: 'rgba(37,99,235,0.75)', borderRadius: 6, yAxisID: 'y' });
+        }
+        execSalesChart = new Chart(salesCtx, {
+            type: 'bar',
+            data: { labels: sales.map(x => x.date), datasets },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: canRev
+                    ? { y: { beginAtZero: true, position: 'left' }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } }
+                    : { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    if (execPointsChart) execPointsChart.destroy();
+    const ptsCtx = document.getElementById('chart-daily-points');
+    if (ptsCtx) {
+        execPointsChart = new Chart(ptsCtx, {
+            type: 'bar',
+            data: {
+                labels: points.map(x => x.date),
+                datasets: [
+                    { label: 'Points Earned', data: points.map(x => x.earned), backgroundColor: 'rgba(16,185,129,0.8)', borderRadius: 6 },
+                    { label: 'Points Redeemed', data: points.map(x => x.redeemed), backgroundColor: 'rgba(244,63,94,0.8)', borderRadius: 6 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+        });
+    }
 }
 
 function renderBirthdaysTable() {
@@ -2661,7 +2778,32 @@ $('#promo-email-form').on('submit', function (e) {
         .fail(xhr => showAlert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to send email.', 'danger'));
 });
 
+function loadAuditLogs() {
+    if (!IS_MGMT_ALL) return;
+    $.get('/portal-api/audit-logs').done(res => {
+        $('#audit-tbody').html((res.logs || []).map(l => `<tr>
+            <td class="text-nowrap">${esc(l.created_at)}</td>
+            <td><span class="fw-semibold">${esc(l.actor_usr)}</span> <span class="text-xs text-muted">(${esc(l.actor_role || '-')})</span></td>
+            <td><span class="badge bg-primary-subtle text-primary">${esc(l.action)}</span></td>
+            <td class="text-xs">${esc(l.target_type)} #${esc(l.target_id || '-')}</td>
+            <td>${esc(l.summary)}</td>
+            <td class="text-xs text-muted">${esc(l.ip_address || '-')}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No audit logs recorded yet.</td></tr>');
+    });
+}
+
 $(function () {
+    const rawHash = (window.location.hash || '').replace(/^#/, '');
+    if (rawHash) {
+        if (rawHash.startsWith('reports/')) {
+            const rpt = rawHash.split('/')[1];
+            const btn = $(`.nav-tab-btn[data-report="${rpt}"]`).first();
+            if (btn.length) { btn.trigger('click'); return; }
+        } else {
+            const btn = $(`.nav-tab-btn[data-tab="${rawHash}"]`).first();
+            if (btn.length) { btn.trigger('click'); return; }
+        }
+    }
     if (IS_MEMBER_ROLE) {
         loadMemberHome();
     } else {

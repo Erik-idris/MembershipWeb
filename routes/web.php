@@ -61,5 +61,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/executive-dashboard', [BranchDashboardController::class, 'executiveDashboard']);
         Route::get('/executive-dashboard/member-history/{memberNo}', [BranchDashboardController::class, 'executiveMemberHistory']);
         Route::post('/executive-dashboard/send-promo-email', [BranchDashboardController::class, 'sendPromoEmail']);
+
+        // Portal Audit Logs (P0-3, Management All Only)
+        Route::get('/audit-logs', [BranchDashboardController::class, 'listAuditLogs']);
     });
 });

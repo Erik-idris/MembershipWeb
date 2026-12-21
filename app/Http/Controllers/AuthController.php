@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BranchUser;
 use App\Support\BranchBranding;
+use App\Support\PortalSchemaManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,8 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        PortalSchemaManager::ensureReadyOnce();
+
         $validated = $request->validate([
             'username' => 'required|string',
             'password' => 'required|string',

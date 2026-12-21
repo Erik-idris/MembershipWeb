@@ -44,6 +44,25 @@ class BranchDashboardController extends Controller
         }
     }
 
+    private function recordAudit(BranchUser $actor, string $action, string $targetType, ?string $targetId, string $summary, array $payload = []): void
+    {
+        try {
+            DB::table('cld_portal_audit')->insert([
+                'actor_usr'    => $actor->Usr,
+                'actor_role'   => $actor->role_type,
+                'action'       => $action,
+                'target_type'  => $targetType,
+                'target_id'    => $targetId,
+                'summary'      => substr($summary, 0, 255),
+                'payload_json' => empty($payload) ? null : json_encode($payload),
+                'ip_address'   => request()?->ip(),
+                'created_at'   => now(),
+            ]);
+        } catch (\Throwable) {
+            // Never block main workflow if audit log write fails
+        }
+    }
+
     private function getAccessibleOutlets(BranchUser $user)
     {
         $allowedIds = $user->allowedOutletIds();
@@ -147,43 +166,18 @@ class BranchDashboardController extends Controller
         $mtId   = (int) $validated['member_type_id'];
         $tierNm = DB::table('cld_membertype')->where('ID', $mtId)->value('Name') ?: "Tier #{$mtId}";
 
-        if ($validated['deactivate_other_tier'] ?? true) {
-            DB::table('cld_pointrule')
-                ->where('CustID', $custId)
-                ->where('MemberTypeID', $mtId)
-                ->where('TriggerEvent', 'PURCHASE')
-                ->update(['IsActive' => 0]);
-        }
+        $ruleId = DB::transaction(function () use ($custId, $mtId, $validated, $payload) {
+            if ($validated['deactivate_other_tier'] ?? true) {
+                DB::table('cld_pointrule')
+                    ->where('CustID', $custId)
+                    ->where('MemberTypeID', $mtId)
+                    ->where('TriggerEvent', 'PURCHASE')
+                    ->update(['IsActive' => 0]);
+            }
+            return DB::table('cld_pointrule')->insertGetId($payload);
+        });
 
-        if ($validated['preset_type'] === 'nominal') {
-            $step = (float) $validated['spend_step'];
-            $pts  = (float) $validated['point_per_step'];
-            $ruleName = substr("{$tierNm} - Rp " . number_format($step, 0, ',', '.') . " = {$pts} Pt", 0, 60);
-            $payload = [
-                'CustID' => $custId, 'MemberTypeID' => $mtId, 'RuleName' => $ruleName,
-                'TriggerEvent' => 'PURCHASE', 'CalcType' => 'PER_STEP',
-                'BaseAmount' => $validated['base_amount'] ?? 'AFTER_DISCOUNT',
-                'EarnPercent' => 0, 'SpendStep' => $step, 'PointPerStep' => $pts,
-                'FixedPoint' => 0, 'Multiplier' => 1, 'MinTrans' => (float) ($validated['min_trans'] ?? $step),
-                'RoundingMode' => 'FLOOR', 'ScopeType' => 'ALL', 'Priority' => 10,
-                'StackMode' => 'STACK', 'ApplyTierMultiplier' => 1, 'IsActive' => 1,
-            ];
-        } else {
-            $pct  = (float) $validated['earn_percent'];
-            $base = $validated['base_amount'] ?? 'SUBTOTAL';
-            $ruleName = substr("{$tierNm} - {$pct}% of {$base}", 0, 60);
-            $payload = [
-                'CustID' => $custId, 'MemberTypeID' => $mtId, 'RuleName' => $ruleName,
-                'TriggerEvent' => 'PURCHASE', 'CalcType' => 'PERCENT',
-                'BaseAmount' => $base, 'EarnPercent' => $pct, 'SpendStep' => 0,
-                'PointPerStep' => 0, 'FixedPoint' => 0, 'Multiplier' => 1,
-                'MinTrans' => (float) ($validated['min_trans'] ?? 0),
-                'RoundingMode' => 'FLOOR', 'ScopeType' => 'ALL', 'Priority' => 10,
-                'StackMode' => 'STACK', 'ApplyTierMultiplier' => 1, 'IsActive' => 1,
-            ];
-        }
-
-        $ruleId = DB::table('cld_pointrule')->insertGetId($payload);
+        $this->recordAudit($user, 'QUICK_SETUP_RULE', 'cld_pointrule', (string) $ruleId, "Created quick rule '{$payload['RuleName']}'", $payload);
         return response()->json(['message' => "Quick rule #{$ruleId} ({$payload['RuleName']}) activated."], 201);
     }
 
@@ -205,23 +199,26 @@ class BranchDashboardController extends Controller
         $custId = (int) ($user->CustID ?: 29);
         $mtId   = (int) $validated['member_type_id'];
 
-        DB::table('cld_pointsetting')->updateOrInsert(
-            ['CustID' => $custId, 'MemberTypeID' => $mtId],
-            [
-                'PointValue'          => (float) $validated['point_value'],
-                'RPointValue'         => $validated['r_point_value'] ?? null,
-                'MinRedeemPoint'      => (float) $validated['min_redeem_point'],
-                'RedeemStep'          => 1,
-                'MaxRedeemPercent'    => (float) $validated['max_redeem_percent'],
-                'DefaultExpiryMonths' => $validated['default_expiry_months'] ?? 12,
-                'IsActive'            => 1,
-            ]
-        );
+        DB::transaction(function () use ($custId, $mtId, $validated) {
+            DB::table('cld_pointsetting')->updateOrInsert(
+                ['CustID' => $custId, 'MemberTypeID' => $mtId],
+                [
+                    'PointValue'          => (float) $validated['point_value'],
+                    'RPointValue'         => $validated['r_point_value'] ?? null,
+                    'MinRedeemPoint'      => (float) $validated['min_redeem_point'],
+                    'RedeemStep'          => 1,
+                    'MaxRedeemPercent'    => (float) $validated['max_redeem_percent'],
+                    'DefaultExpiryMonths' => $validated['default_expiry_months'] ?? 12,
+                    'IsActive'            => 1,
+                ]
+            );
 
-        if (isset($validated['earn_multiplier'])) {
-            DB::table('cld_membertype')->where('ID', $mtId)->update(['EarnMultiplier' => (float) $validated['earn_multiplier']]);
-        }
+            if (isset($validated['earn_multiplier'])) {
+                DB::table('cld_membertype')->where('ID', $mtId)->update(['EarnMultiplier' => (float) $validated['earn_multiplier']]);
+            }
+        });
 
+        $this->recordAudit($user, 'SAVE_POINT_SETTING', 'cld_pointsetting', (string) $mtId, "Saved point/redeem settings for tier #{$mtId}", $validated);
         return response()->json(['message' => 'Point settings saved successfully.']);
     }
 
@@ -236,6 +233,7 @@ class BranchDashboardController extends Controller
         }
         $next = ((int) $rule->IsActive === 1) ? 0 : 1;
         DB::table('cld_pointrule')->where('RuleID', $ruleId)->update(['IsActive' => $next]);
+        $this->recordAudit($user, 'TOGGLE_POINT_RULE', 'cld_pointrule', (string) $ruleId, "Toggled rule #{$ruleId} ({$rule->RuleName}) to " . ($next ? 'Active' : 'Inactive'));
 
         return response()->json(['message' => 'Rule status updated.', 'is_active' => $next]);
     }
@@ -972,25 +970,30 @@ class BranchDashboardController extends Controller
             $outletIds = [];
         }
 
-        $user = BranchUser::create([
-            'Usr'               => $validated['username'],
-            'full_name'         => $validated['full_name'],
-            'Email'             => strtolower($validated['email']),
-            'psw'               => substr($validated['password'], 0, 15),
-            'password_hash'     => Hash::make($validated['password']),
-            'CustID'            => (int) ($actor->CustID ?: 29),
-            'role_type'         => $validated['role_type'],
-            'default_outlet_id' => $validated['role_type'] === 'outlet_manager' ? $outletIds[0] : null,
-            'member_no'         => $validated['role_type'] === 'member' ? ($validated['member_no'] ?? null) : null,
-            'rptf'              => (int) ($validated['rptf'] ?? ($validated['role_type'] === 'member' ? 0 : 1)),
-            'rptPriv'           => (int) ($validated['rpt_priv'] ?? ($validated['role_type'] === 'member' ? 0 : 1)),
-            'is_active'         => 1,
-        ]);
+        $user = DB::transaction(function () use ($validated, $actor, $outletIds) {
+            $user = BranchUser::create([
+                'Usr'               => $validated['username'],
+                'full_name'         => $validated['full_name'],
+                'Email'             => strtolower($validated['email']),
+                'psw'               => substr($validated['password'], 0, 15),
+                'password_hash'     => Hash::make($validated['password']),
+                'CustID'            => (int) ($actor->CustID ?: 29),
+                'role_type'         => $validated['role_type'],
+                'default_outlet_id' => $validated['role_type'] === 'outlet_manager' ? $outletIds[0] : null,
+                'member_no'         => $validated['role_type'] === 'member' ? ($validated['member_no'] ?? null) : null,
+                'rptf'              => (int) ($validated['rptf'] ?? ($validated['role_type'] === 'member' ? 0 : 1)),
+                'rptPriv'           => (int) ($validated['rpt_priv'] ?? ($validated['role_type'] === 'member' ? 0 : 1)),
+                'is_active'         => 1,
+            ]);
 
-        foreach ($outletIds as $oid) {
-            DB::table('cld_userxstore')->updateOrInsert(['User' => $user->Usr, 'Store' => $oid], []);
-        }
+            foreach ($outletIds as $oid) {
+                DB::table('cld_userxstore')->updateOrInsert(['User' => $user->Usr, 'Store' => $oid], []);
+            }
 
+            return $user;
+        });
+
+        $this->recordAudit($actor, 'CREATE_USER', 'cld_user', (string) $user->id, "Created user '{$user->Usr}' ({$user->role_type})", ['outlet_ids' => $outletIds]);
         return response()->json(['message' => "User '{$user->Usr}' created successfully."], 201);
     }
 
@@ -1034,30 +1037,33 @@ class BranchDashboardController extends Controller
             return response()->json(['error' => 'You cannot deactivate your own active account.'], 422);
         }
 
-        $user->full_name         = $validated['full_name'];
-        $user->Email             = strtolower($validated['email']);
-        $user->role_type         = $validated['role_type'];
-        $user->default_outlet_id = $validated['role_type'] === 'outlet_manager' ? $outletIds[0] : null;
-        $user->member_no         = $validated['role_type'] === 'member' ? ($validated['member_no'] ?? null) : null;
-        if (array_key_exists('rptf', $validated) && $validated['rptf'] !== null) {
-            $user->rptf = (int) $validated['rptf'];
-        }
-        if (array_key_exists('rpt_priv', $validated) && $validated['rpt_priv'] !== null) {
-            $user->rptPriv = (int) $validated['rpt_priv'];
-        }
-        $user->is_active         = $validated['is_active'];
-        $user->deleted_at        = $validated['is_active'] ? null : ($user->deleted_at ?: now());
-        if (!empty($validated['password'])) {
-            $user->psw           = substr($validated['password'], 0, 15);
-            $user->password_hash = Hash::make($validated['password']);
-        }
-        $user->save();
+        DB::transaction(function () use ($user, $validated, $outletIds) {
+            $user->full_name         = $validated['full_name'];
+            $user->Email             = strtolower($validated['email']);
+            $user->role_type         = $validated['role_type'];
+            $user->default_outlet_id = $validated['role_type'] === 'outlet_manager' ? $outletIds[0] : null;
+            $user->member_no         = $validated['role_type'] === 'member' ? ($validated['member_no'] ?? null) : null;
+            if (array_key_exists('rptf', $validated) && $validated['rptf'] !== null) {
+                $user->rptf = (int) $validated['rptf'];
+            }
+            if (array_key_exists('rpt_priv', $validated) && $validated['rpt_priv'] !== null) {
+                $user->rptPriv = (int) $validated['rpt_priv'];
+            }
+            $user->is_active         = $validated['is_active'];
+            $user->deleted_at        = $validated['is_active'] ? null : ($user->deleted_at ?: now());
+            if (!empty($validated['password'])) {
+                $user->psw           = substr($validated['password'], 0, 15);
+                $user->password_hash = Hash::make($validated['password']);
+            }
+            $user->save();
 
-        DB::table('cld_userxstore')->where('User', $user->Usr)->delete();
-        foreach ($outletIds as $oid) {
-            DB::table('cld_userxstore')->insert(['User' => $user->Usr, 'Store' => $oid]);
-        }
+            DB::table('cld_userxstore')->where('User', $user->Usr)->delete();
+            foreach ($outletIds as $oid) {
+                DB::table('cld_userxstore')->insert(['User' => $user->Usr, 'Store' => $oid]);
+            }
+        });
 
+        $this->recordAudit($actor, 'UPDATE_USER', 'cld_user', (string) $user->id, "Updated user '{$user->Usr}' ({$user->role_type})", ['outlet_ids' => $outletIds]);
         return response()->json(['message' => "User '{$user->Usr}' updated successfully."]);
     }
 
@@ -1074,10 +1080,13 @@ class BranchDashboardController extends Controller
             return response()->json(['error' => 'You cannot deactivate your own account.'], 422);
         }
 
-        $user->is_active = false;
-        $user->save();
-        $user->delete(); // sets deleted_at
+        DB::transaction(function () use ($user) {
+            $user->is_active = false;
+            $user->save();
+            $user->delete(); // sets deleted_at
+        });
 
+        $this->recordAudit($actor, 'SOFT_DELETE_USER', 'cld_user', (string) $user->id, "Deactivated user '{$user->Usr}'");
         return response()->json(['message' => "User '{$user->Usr}' deactivated (soft-deleted)."]);
     }
 
@@ -1093,6 +1102,7 @@ class BranchDashboardController extends Controller
         $user->restore();
         $user->is_active = true;
         $user->save();
+        $this->recordAudit($actor, 'RESTORE_USER', 'cld_user', (string) $user->id, "Restored user '{$user->Usr}'");
 
         return response()->json(['message' => "User '{$user->Usr}' restored & reactivated."]);
     }
@@ -1199,25 +1209,31 @@ class BranchDashboardController extends Controller
             'is_active'         => 'required|boolean',
         ]);
 
-        $nextId = ((int) DB::table('cld_membertype')->where('CustID', $custId)->max('ID')) + 1;
+        $nextId = DB::transaction(function () use ($custId, $v) {
+            $maxId = (int) DB::table('cld_membertype')->where('CustID', $custId)->lockForUpdate()->max('ID');
+            $nextId = $maxId + 1;
 
-        DB::table('cld_membertype')->insert([
-            'ID'               => $nextId,
-            'CustID'           => $custId,
-            'Name'             => trim($v['name']),
-            'TierLevel'        => (int) $v['tier_level'],
-            'EarnMultiplier'   => (float) $v['earn_multiplier'],
-            'PointValue'       => (float) $v['point_value'],
-            'RPointValue'      => isset($v['r_point_value']) ? (float) $v['r_point_value'] : null,
-            'MinTrans'         => (float) ($v['min_trans'] ?? 0),
-            'UpgradeMinSpend'  => isset($v['upgrade_min_spend']) ? (float) $v['upgrade_min_spend'] : null,
-            'UpgradeMinPoint'  => isset($v['upgrade_min_point']) ? (float) $v['upgrade_min_point'] : null,
-            'MembershipFee'    => (float) ($v['membership_fee'] ?? 0),
-            'ValidMonths'      => isset($v['valid_months']) ? (int) $v['valid_months'] : null,
-            'IsActive'         => $v['is_active'] ? 1 : 0,
-            'posTypeid'        => 10,
-        ]);
+            DB::table('cld_membertype')->insert([
+                'ID'               => $nextId,
+                'CustID'           => $custId,
+                'Name'             => trim($v['name']),
+                'TierLevel'        => (int) $v['tier_level'],
+                'EarnMultiplier'   => (float) $v['earn_multiplier'],
+                'PointValue'       => (float) $v['point_value'],
+                'RPointValue'      => isset($v['r_point_value']) ? (float) $v['r_point_value'] : null,
+                'MinTrans'         => (float) ($v['min_trans'] ?? 0),
+                'UpgradeMinSpend'  => isset($v['upgrade_min_spend']) ? (float) $v['upgrade_min_spend'] : null,
+                'UpgradeMinPoint'  => isset($v['upgrade_min_point']) ? (float) $v['upgrade_min_point'] : null,
+                'MembershipFee'    => (float) ($v['membership_fee'] ?? 0),
+                'ValidMonths'      => isset($v['valid_months']) ? (int) $v['valid_months'] : null,
+                'IsActive'         => $v['is_active'] ? 1 : 0,
+                'posTypeid'        => 10,
+            ]);
 
+            return $nextId;
+        });
+
+        $this->recordAudit($user, 'CREATE_TIER', 'cld_membertype', (string) $nextId, "Created tier '{$v['name']}'", $v);
         return response()->json(['message' => "Member Tier '{$v['name']}' (#{$nextId}) created.", 'id' => $nextId], 201);
     }
 
@@ -1451,6 +1467,40 @@ class BranchDashboardController extends Controller
             $activeRows = $activeRows->map(fn ($r) => (object) ['Number' => $r->Number, 'Name' => $r->Name, 'MobileNo' => $r->MobileNo, 'Email' => $r->Email, 'TransCount' => $r->TransCount, 'TotalSpend' => null, 'LastTransDate' => $r->LastTransDate]);
         }
 
+        // 4. P1-1 Trend Charts (Daily Member Revenue & Visits + Daily Points Earned vs Redeemed)
+        $dailySales = (clone $rankBase)
+            ->groupByRaw('DATE(sm.BusiDate)')
+            ->selectRaw('DATE(sm.BusiDate) as dt, COUNT(*) as visits, IFNULL(SUM(sm.Total), 0) as revenue')
+            ->orderBy('dt')
+            ->get()
+            ->map(fn ($r) => [
+                'date'    => Carbon::parse($r->dt)->format('d M'),
+                'visits'  => (int) $r->visits,
+                'revenue' => $canViewRevenue ? (float) $r->revenue : null,
+            ])->values();
+
+        $allowedOutletCodes = $allowedIds !== null
+            ? DB::table('cld_outlet')->whereIn('ID', empty($allowedIds) ? [-1] : $allowedIds)->pluck('Kode')->all()
+            : null;
+        $selectedOutletCode = $outletId > 0 ? DB::table('cld_outlet')->where('ID', $outletId)->value('Kode') : null;
+
+        $ptsQ = DB::table('cld_memberpoint as p')
+            ->where('p.Busidate', '>=', $fromDate)
+            ->whereRaw('p.Busidate < DATE_ADD(?, INTERVAL 1 DAY)', [$toDate])
+            ->where(fn ($w) => $w->where('p.CustID', $custId)->orWhereRaw('? = 0', [$custId]));
+        if ($allowedOutletCodes !== null) $ptsQ->whereIn('p.OlNumber', empty($allowedOutletCodes) ? ['__NONE__'] : $allowedOutletCodes);
+        if ($selectedOutletCode) $ptsQ->where('p.OlNumber', $selectedOutletCode);
+
+        $dailyPoints = $ptsQ->groupByRaw('DATE(p.Busidate)')
+            ->selectRaw('DATE(p.Busidate) as dt, SUM(CASE WHEN p.PointGet > 0 THEN p.PointGet ELSE 0 END) as earned, SUM(CASE WHEN p.PointGet < 0 THEN ABS(p.PointGet) ELSE 0 END) as redeemed')
+            ->orderBy('dt')
+            ->get()
+            ->map(fn ($r) => [
+                'date'     => Carbon::parse($r->dt)->format('d M'),
+                'earned'   => round((float) $r->earned, 2),
+                'redeemed' => round((float) $r->redeemed, 2),
+            ])->values();
+
         return response()->json([
             'today_label'      => Carbon::today()->format('d M Y'),
             'date_from'        => $fromDate,
@@ -1465,6 +1515,10 @@ class BranchDashboardController extends Controller
                 'top_qty_name'      => $topQty->first()->Name ?? '-',
                 'active_count'      => $activeRows->count(),
                 'active_revenue'    => $canViewRevenue ? $activeRevenue : null,
+            ],
+            'charts'           => [
+                'daily_sales'  => $dailySales,
+                'daily_points' => $dailyPoints,
             ],
             'birthdays'        => $birthdays,
             'top_spend'        => $topSpend,
@@ -1593,5 +1647,19 @@ class BranchDashboardController extends Controller
         });
 
         return response()->json(['message' => 'Promo email sent successfully!']);
+    }
+
+    // ==================== 10. PORTAL AUDIT LOGS (P0-3, management_all ONLY) ====================
+    public function listAuditLogs()
+    {
+        $actor = $this->currentUser();
+        $this->ensureManagementAll($actor);
+
+        $logs = DB::table('cld_portal_audit')
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get(['id', 'actor_usr', 'actor_role', 'action', 'target_type', 'target_id', 'summary', 'ip_address', 'created_at']);
+
+        return response()->json(['logs' => $logs]);
     }
 }
