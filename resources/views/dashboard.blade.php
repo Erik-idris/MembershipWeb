@@ -836,6 +836,7 @@
                             <h2 class="h6 fw-bold mb-0">Active &amp; Historical Point Rules</h2>
                             <button type="button" class="btn btn-sm btn-light border" onclick="loadMemberLevels()"><i class="fa-solid fa-rotate"></i> Refresh</button>
                         </div>
+                        <div id="rules-stack-warning" class="alert alert-danger d-none mx-3 mt-3 mb-0 small" role="alert"></div>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0 small">
                                 <thead class="table-light">
@@ -1883,17 +1884,38 @@ function loadMemberLevels() {
         $('#ps-tier').off('change').on('change', fillSettings);
         fillSettings();
 
-        const rows = (res.point_rules || []).map(r => {
+        const activeByTier = {};
+        cachedRules.forEach(r => {
+            if (Number(r.IsActive) === 1) {
+                const key = String(r.MemberTypeID);
+                if (!activeByTier[key]) activeByTier[key] = { name: r.TierName || ('Tier #' + key), ids: [] };
+                activeByTier[key].ids.push('#' + r.RuleID);
+            }
+        });
+        const stackedList = Object.entries(activeByTier).filter(([, info]) => info.ids.length > 1);
+        const stackedTierKeys = new Set(stackedList.map(([k]) => k));
+
+        if (stackedList.length > 0) {
+            const detailTxt = stackedList.map(([, info]) => `<strong>${esc(info.name)}</strong> (${info.ids.length} active: ${info.ids.join(', ')})`).join(' &bull; ');
+            $('#rules-stack-warning').html(
+                `<i class="fa-solid fa-triangle-exclamation me-2"></i><strong>Warning: Stacked / Duplicate Active Rules Detected!</strong> Multiple active rules on the same tier will stack and multiply earned points: ${detailTxt}. Please use <strong>Toggle</strong> to deactivate unused rules.`
+            ).removeClass('d-none');
+        } else {
+            $('#rules-stack-warning').addClass('d-none').empty();
+        }
+
+        const rows = cachedRules.map(r => {
+            const isStacked = Number(r.IsActive) === 1 && stackedTierKeys.has(String(r.MemberTypeID));
             const formula = r.CalcType === 'PERCENT'
                 ? `${r.EarnPercent}% of ${r.BaseAmount}`
                 : `Rp ${fmtNum(r.SpendStep)} = ${r.PointPerStep} pt (${r.BaseAmount})`;
             const badge = Number(r.IsActive) === 1
-                ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                ? `<span class="badge bg-success-subtle text-success">Active</span>${isStacked ? '<span class="badge bg-danger ms-1">Stacked</span>' : ''}`
                 : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
             const btn = res.can_edit
                 ? `<td onclick="event.stopPropagation()"><button class="btn btn-xs btn-outline-primary btn-sm" onclick="toggleRule(${r.RuleID})">Toggle</button></td>`
                 : '';
-            return `<tr style="cursor:pointer;" onclick="openRuleModal(${r.RuleID})" title="Click row to view / edit rule">
+            return `<tr class="${isStacked ? 'table-warning' : ''}" style="cursor:pointer;" onclick="openRuleModal(${r.RuleID})" title="Click row to view / edit rule">
                 <td>#${r.RuleID}</td>
                 <td>${esc(r.TierName || r.MemberTypeID)}</td>
                 <td class="fw-semibold">${esc(r.RuleName)}</td>
