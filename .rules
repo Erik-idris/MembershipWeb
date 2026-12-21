@@ -1,0 +1,68 @@
+# Project Fundamental Rules — DreamPos MembershipWeb (`D:\PCL\MembershipWeb`)
+
+## 1. Platform, Stack & Compatibility
+- **Backend**: Laravel 12 (`^12.0`), **PHP >= 8.2.35** (`config.platform.php: "8.2.35"` in `composer.json`). Never use PHP 8.3/8.4-only syntax or Laravel 13-only packages so all team members on PHP 8.2.35+ can run `composer install` cleanly.
+- **Frontend**: Bootstrap 5.3.3 + FontAwesome 6.5.2 + jQuery 3.7.1 + Tailwind CSS (`preflight: false`) + Chart.js 4.4.
+- **CSS Conflict Guard**: Never use Bootstrap `.collapse` alongside Tailwind CSS (Tailwind defines `.collapse { visibility: collapse; }`). Use jQuery `slideToggle()` or custom classes instead.
+- **Language**:
+  - All **Web UI text** (menus, headings, labels, alerts, reports) MUST be in **English**.
+  - Explanations/responses to the user follow the user's language (Indonesian).
+
+---
+
+## 2. Single-Branch Scope & Database Architecture
+- **Single-Database / Single-Branch**: This app connects to 1 branch database (`cldmemberdintaifung2` locally) and NEVER acts as a multi-DB gateway.
+- **User & Outlet Tables (No Extra Pivot Tables)**:
+  - Use the existing **`cld_user`** table for all users (`management_all`, `management_limited`, `outlet_manager`, `member`).
+  - Use the existing **`cld_userxstore`** table for User × Outlet mapping (`User`, `Store`). Do NOT create separate `branch_users`, `branch_user_outlets`, or `branch_user_brands` tables.
+  - Brand access is derived dynamically via `cld_outlet.brandID`.
+- **Automatic Schema Sync (Auto-DDL)**:
+  - Any schema/index/table additions (`cld_user`, `cld_userxstore`, `cld_portal_audit`) MUST be registered in **`App\Support\PortalSchemaManager`** (`syncSchema()`), which runs automatically once via `AuthController::login()` (`ensureReadyOnce()`) and `php artisan db:seed --class=ServerSetupSeeder`.
+  - Schema updates must always be **idempotent** and NEVER overwrite existing user passwords, emails, or manual role assignments.
+- **Data Integrity & Concurrency**:
+  - Wrap all multi-table write operations or ID-allocating inserts (`storeMemberTier` with `lockForUpdate()`, `storeBranchUser`, `updateBranchUser`, `softDeleteBranchUser`, `quickSetupPointRule`, `savePointSetting`) inside `DB::transaction(...)`.
+  - Record administrative mutations to **`cld_portal_audit`** via `recordAudit(...)`.
+
+---
+
+## 3. Authentication, Roles & Privileges
+- **4 Role Types (`cld_user.role_type`)**:
+  1. `management_all`: Full access to all outlets & brands, Point Rules/Settings CRUD, Member Tier CRUD, Branch Users CRUD + Soft Delete/Restore, Audit Log, and Branch Branding/Logo.
+  2. `management_limited`: Access restricted to outlets in `cld_userxstore`; Member Tier CRUD; Point Rules & Settings are **read-only**.
+  3. `outlet_manager`: Access restricted to 1 outlet (`default_outlet_id` / `cld_userxstore`); Member Tier is **view-only**; Point Rules & Settings are **read-only**.
+  4. `member`: Member Portal only (own profile, points, transaction history, and available rewards). `Member Tier`, `Reports`, and `Branch Users` are hidden and return `403`.
+- **Soft Delete**: Deleting a Branch User sets `is_active = 0` and `deleted_at = NOW()` (`SoftDeletes`), never hard-deleting. Inactive/soft-deleted users cannot log in and can be restored anytime.
+- **Legacy Password Upgrade**: `AuthController` checks `password_hash` (bcrypt) first, and if empty, validates legacy `psw` and auto-upgrades to `password_hash`.
+- **Forgot Password**: Supported via 6-digit Email OTP (`otp_code_hash`, `otp_expires_at`, `otp_attempts`).
+- **Report Restrictions (`rptf` & `rptPriv`)**:
+  - `rptf = 0` (except `management_all`): Hide `Member Reports` menu and return `403` on `/portal-api/reports/*`.
+  - `rptPriv = 0` (except `management_all`): Mask all monetary/revenue fields (`Subtotal`, `Tax`, `Service`, `Disc`, `Total`, `ItemTotal`, `TotalSpend`, `Grand Total`) as `null` / `"Restricted"` in API & UI.
+
+---
+
+## 4. Membership Business Logic & Reports
+- **Executive Dashboard (`MembershipDashboard.aspx` parity)**:
+  - Keep logic, queries, KPIs, Birthday window (`H-1` to `H+7` with fallback to 100 valid DOB members), Top Spend / Most Frequent rankings, Active Members, Member Insights (Top 5 Favorite Items + Last 50 Transactions), Promo Email, and Chart.js daily trends aligned with `DreamPos-WebReport_usesession`.
+- **9 Member Reports (`ClsReports.vb` parity)**:
+  - `member_sales_summary`, `member_sales_detail`, `top_member_spending`, `top_member_visit`, `member_trans_point`, `member_tambahan_point`, `member_pos_transaksi`, `member_reward_point`, and `member_point_edit` — always scoped by `allowedOutletIds()`, `rptf`, and `rptPriv`.
+- **Stacked Point Rules Warning**:
+  - Whenever a tier has `> 1` active rule (`IsActive = 1`), surface the warning banner and highlight stacked rows so admins can toggle off duplicates.
+
+---
+
+## 5. UI/UX & Ergonomic Standards
+- **Mobile-First**: Every page/modal must work smoothly on desktop and mobile (Bootstrap Offcanvas drawer + responsive tables).
+- **Table Interaction**: Main management tables (`Active & Historical Point Rules`, `Member Tier`, `Members`, `Branch Users`) support clicking anywhere on a row to open the detail/edit popup (with `event.stopPropagation()` on inline action buttons).
+- **Readability & Navigation State**:
+  - Use `tabular-nums` for numeric columns and sticky table headers inside `.table-responsive`.
+  - Maintain URL hash state (`#exec-dashboard`, `#members`, `#reports/...`) and show `#global-loader` during AJAX calls.
+- **Branding**: Default top-left title is `Din Taifung Membership` (subtitle `Membership`, no `Branch:` prefix) and supports branch-customizable logo upload via `BranchBranding`.
+
+---
+
+## 6. Verification & Git Hygiene
+- Never commit `.env`, `/vendor`, `/storage/*.key`, or branch-specific uploaded logos.
+- Before finishing any code change:
+  1. Run `php -l` on modified PHP files.
+  2. Run `php artisan view:clear` if Blade views changed.
+  3. Run `php artisan test --filter=BranchPortalTest` and verify all assertions pass.
