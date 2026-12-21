@@ -21,73 +21,7 @@
                         <div class="text-xs text-indigo-200">Membership</div>
                     </div>
                 </div>
-                {{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-@if($user->isManagementAll())
+                @if($user->isManagementAll())
                     <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-slate-400" data-bs-toggle="modal" data-bs-target="#brandingModal" title="Customize Logo &amp; Title">
                         <i class="fa-solid fa-image"></i>
                     </button>
@@ -199,72 +133,6 @@
                     @if($user->isManagementAll() || $user->isManagementLimited())
                         <button type="submit" class="btn btn-primary">Save Tier</button>
                     @endif
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
                 </div>
             </form>
         </div>
@@ -412,72 +280,6 @@
                     @if($user->isManagementAll() || $user->isManagementLimited())
                         <button type="submit" class="btn btn-primary">Save Tier</button>
                     @endif
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
                 </div>
             </form>
         </div>
@@ -902,72 +704,6 @@
     </div>
 </div>
 
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 @if($user->isManagementAll())
                                             <button type="submit" class="btn btn-primary mt-3 w-100">
                                                 <i class="fa-solid fa-check-circle me-1"></i> Apply Quick Point Rule
@@ -1084,72 +820,6 @@
     </div>
 </div>
 
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 @if($user->isManagementAll())
                                             <button type="submit" class="btn btn-outline-primary mt-3 w-100">
                                                 <i class="fa-solid fa-floppy-disk me-1"></i> Save Point Settings
@@ -1240,72 +910,6 @@
                     @if($user->isManagementAll() || $user->isManagementLimited())
                         <button type="submit" class="btn btn-primary">Save Tier</button>
                     @endif
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
                 </div>
             </form>
         </div>
@@ -1597,72 +1201,6 @@
     </div>
 </div>
 
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 @if($user->isManagementAll())
                     {{-- ==================== TAB 6: BRANCH USERS (SOFT DELETE) ==================== --}}
                     <section id="tab-users" class="tab-panel d-none">
@@ -1944,72 +1482,6 @@
     </div>
 </div>
 
-{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
-<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-slate-900 text-white">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
-                <div class="row g-3">
-                    <div class="col-12 col-md-5">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
-                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
-                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
-                            <table class="table table-sm table-hover small mb-0">
-                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
-                                <tbody id="eh-tx-tbody"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- Send Promo Email Modal --}}
-<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="promo-email-form" enctype="multipart/form-data">
-                <div class="modal-body row g-3">
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
-                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Subject *</label>
-                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Message *</label>
-                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
-                        <input type="file" name="attachment" id="pe-file" class="form-control">
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 @if($user->isManagementAll())
                         <button type="submit" class="btn btn-primary">Update Rule</button>
                     @endif
@@ -2116,10 +1588,11 @@
     </div>
 </div>
 
+@if($user->isManagementAll())
 {{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
 <div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
+        <div class="modal-content border-0 shadow text-dark">
             <div class="modal-header bg-slate-900 text-white">
                 <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -2149,7 +1622,7 @@
 {{-- Send Promo Email Modal --}}
 <div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
+        <div class="modal-content border-0 shadow text-dark">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -2182,7 +1655,6 @@
     </div>
 </div>
 
-@if($user->isManagementAll())
 {{-- Branch User Modal --}}
 <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -3140,7 +2612,7 @@ function openExecHistory(memberNo) {
             ['Total Visits', fmtNum(res.total_trans) + 'x'],
             ['Lifetime Spend', canRev ? ('Rp ' + fmtNum(res.total_spend)) : 'Restricted'],
             ['Avg Spend', canRev ? ('Rp ' + fmtNum(res.avg_spend)) : 'Restricted'],
-        ].map(([l, v]) => `<div class="col-6 col-md-3"><div class="border rounded-3 p-2 bg-light"><div class="text-xs text-muted">${l}</div><div class="fw-bold">${v}</div></div></div>`).join(''));
+        ].map(([l, v]) => `<div class="col-6 col-md-3"><div class="border rounded-3 p-2 bg-light"><div class="text-xs text-muted">${l}</div><div class="fw-bold text-slate-900">${v}</div></div></div>`).join(''));
 
         $('#eh-fav-list').html((res.favorite_items || []).map(f => `<li class="list-group-item d-flex justify-content-between small"><span>${esc(f.ItemName)}</span><span class="badge bg-primary-subtle text-primary">${fmtNum(f.TotalQty)}x</span></li>`).join('') || '<li class="list-group-item text-muted small">No favorite items yet.</li>');
 
