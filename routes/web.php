@@ -24,6 +24,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/point-rules/{ruleId}', [BranchDashboardController::class, 'updatePointRule']);
         Route::patch('/point-rules/{ruleId}/toggle', [BranchDashboardController::class, 'togglePointRule']);
 
+        // Member Tiers (Management CRUD, Outlet Manager View-Only)
+        Route::get('/member-tiers', [BranchDashboardController::class, 'listMemberTiers']);
+        Route::post('/member-tiers', [BranchDashboardController::class, 'storeMemberTier']);
+        Route::put('/member-tiers/{id}', [BranchDashboardController::class, 'updateMemberTier']);
+        Route::delete('/member-tiers/{id}', [BranchDashboardController::class, 'deleteMemberTier']);
+
         // Members
         Route::get('/members', [BranchDashboardController::class, 'listMembers']);
         Route::post('/members', [BranchDashboardController::class, 'upsertMember']);

@@ -127,6 +127,28 @@ class BranchPortalTest extends TestCase
                 ->assertStatus(200)
                 ->assertJsonPath('can_view_revenue', false)
                 ->assertJsonPath('summary.grand_total', null);
+
+            // Outlet Manager: Member Tier is view-only (GET 200 can_edit=false, POST 403)
+            $this->actingAs($restored)->getJson('/portal-api/member-tiers')->assertStatus(200)->assertJsonPath('can_edit', false);
+            $this->actingAs($restored)->postJson('/portal-api/member-tiers', [
+                'name' => 'BlockedTier', 'tier_level' => 2, 'earn_multiplier' => 1.5, 'point_value' => 10000, 'is_active' => 1,
+            ])->assertStatus(403);
+
+            // Management: Member Tier CRUD works
+            $tierResp = $this->actingAs($admin)->postJson('/portal-api/member-tiers', [
+                'name' => 'TestGold', 'tier_level' => 3, 'earn_multiplier' => 1.5, 'point_value' => 10000, 'r_point_value' => 1, 'is_active' => 1,
+            ])->assertStatus(201);
+            $tierId = $tierResp->json('id');
+            $this->actingAs($admin)->putJson("/portal-api/member-tiers/{$tierId}", [
+                'name' => 'TestGoldUpdated', 'tier_level' => 3, 'earn_multiplier' => 2.0, 'point_value' => 10000, 'r_point_value' => 1, 'is_active' => 1,
+            ])->assertStatus(200);
+            $this->actingAs($admin)->deleteJson("/portal-api/member-tiers/{$tierId}")->assertStatus(200);
+
+            // Member role: Member Tier hidden & API 403
+            $restored->role_type = 'member';
+            $restored->save();
+            $this->actingAs($restored)->get('/dashboard')->assertStatus(200)->assertDontSee('data-tab="tiers"', false);
+            $this->actingAs($restored)->getJson('/portal-api/member-tiers')->assertStatus(403);
         } finally {
             DB::table('cld_userxstore')->where('User', $testUsername)->delete();
             DB::table('cld_user')->where('Usr', $testUsername)->delete();
