@@ -56,5 +56,10 @@ Route::middleware('auth')->group(function () {
         // Branch Branding / Logo
         Route::post('/branding', [BranchDashboardController::class, 'updateBranding']);
         Route::delete('/branding', [BranchDashboardController::class, 'resetBranding']);
+
+        // Membership Executive Dashboard (MembershipDashboard.aspx)
+        Route::get('/executive-dashboard', [BranchDashboardController::class, 'executiveDashboard']);
+        Route::get('/executive-dashboard/member-history/{memberNo}', [BranchDashboardController::class, 'executiveMemberHistory']);
+        Route::post('/executive-dashboard/send-promo-email', [BranchDashboardController::class, 'sendPromoEmail']);
     });
 });

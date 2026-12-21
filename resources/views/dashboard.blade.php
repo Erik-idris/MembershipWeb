@@ -21,7 +21,73 @@
                         <div class="text-xs text-indigo-200">Membership</div>
                     </div>
                 </div>
-                @if($user->isManagementAll())
+                {{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if($user->isManagementAll())
                     <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-slate-400" data-bs-toggle="modal" data-bs-target="#brandingModal" title="Customize Logo &amp; Title">
                         <i class="fa-solid fa-image"></i>
                     </button>
@@ -32,7 +98,10 @@
         <nav class="flex-grow-1 p-3 d-flex flex-column gap-1" id="desktop-nav">
             @if(!$user->isMemberRole())
                 <div class="text-uppercase text-indigo-200 fw-semibold px-2 pt-2 pb-1" style="font-size: 11px; letter-spacing: .06em;">Membership</div>
-                <button type="button" class="nav-tab-btn btn text-start text-white d-flex align-items-center gap-2 px-3 py-2 rounded-3 active bg-primary shadow-sm" data-tab="levels">
+                <button type="button" class="nav-tab-btn btn text-start text-white d-flex align-items-center gap-2 px-3 py-2 rounded-3 active bg-primary shadow-sm" data-tab="exec-dashboard">
+                    <i class="fa-solid fa-gauge-high fa-fw text-sky-300"></i> <span>Executive Dashboard</span>
+                </button>
+                <button type="button" class="nav-tab-btn btn text-start text-slate-200 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="levels">
                     <i class="fa-solid fa-sliders fa-fw text-amber-300"></i> <span>Member Level &amp; Points</span>
                 </button>
                 <button type="button" class="nav-tab-btn btn text-start text-slate-200 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="tiers">
@@ -136,6 +205,72 @@
     </div>
 </div>
 
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if($user->isManagementAll())
                     <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-3 pb-1" style="font-size: 11px; letter-spacing: .06em;">Administration</div>
                     <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="users">
@@ -184,7 +319,10 @@
         <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
             <nav class="d-flex flex-column gap-1" id="mobile-nav">
                 @if(!$user->isMemberRole())
-                    <button type="button" class="nav-tab-btn btn text-start text-white d-flex align-items-center gap-2 px-3 py-2 rounded-3 active bg-primary" data-tab="levels" data-bs-dismiss="offcanvas">
+                    <button type="button" class="nav-tab-btn btn text-start text-white d-flex align-items-center gap-2 px-3 py-2 rounded-3 active bg-primary" data-tab="exec-dashboard" data-bs-dismiss="offcanvas">
+                        <i class="fa-solid fa-gauge-high fa-fw text-sky-300"></i> <span>Executive Dashboard</span>
+                    </button>
+                    <button type="button" class="nav-tab-btn btn text-start text-slate-200 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="levels" data-bs-dismiss="offcanvas">
                         <i class="fa-solid fa-sliders fa-fw text-amber-300"></i> <span>Member Level &amp; Points</span>
                     </button>
                     <button type="button" class="nav-tab-btn btn text-start text-slate-200 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="tiers" data-bs-dismiss="offcanvas">
@@ -280,6 +418,72 @@
     </div>
 </div>
 
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if($user->isManagementAll())
                         <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="users" data-bs-dismiss="offcanvas">
                             <i class="fa-solid fa-user-shield fa-fw"></i> <span>Branch Users</span>
@@ -317,7 +521,7 @@
                 </button>
                 <div>
                     <h1 class="h5 fw-bold mb-0 text-slate-800" id="page-title">
-                        {{ $user->isMemberRole() ? 'My Membership Profile' : 'Member Level & Point Rules' }}
+                        {{ $user->isMemberRole() ? 'My Membership Profile' : 'Membership Executive Dashboard' }}
                     </h1>
                     <div class="text-xs text-muted">
                         <strong>{{ $branchInfo->Nama ?? 'Din Taifung' }}</strong> &bull;
@@ -337,8 +541,224 @@
             <div id="portal-alert" class="alert d-none shadow-sm mb-3" role="alert"></div>
 
             @if(!$user->isMemberRole())
+                {{-- ==================== TAB 0: MEMBERSHIP EXECUTIVE DASHBOARD ==================== --}}
+                <style>
+                    .mb-header-banner { background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #334155 100%); border-radius: 16px; padding: 20px 24px; color: #f8fafc; margin-bottom: 18px; box-shadow: 0 10px 25px rgba(15,23,42,0.14); }
+                    .kpi-card { border: 1px solid #e2e8f0; border-radius: 14px; transition: transform .2s, box-shadow .2s; height: 100%; cursor: pointer; user-select: none; }
+                    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(15,23,42,0.12); }
+                    .kpi-bday { background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%); border-left: 5px solid #f43f5e !important; }
+                    .kpi-spend { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border-left: 5px solid #10b981 !important; }
+                    .kpi-qty { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-left: 5px solid #3b82f6 !important; }
+                    .kpi-active { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border-left: 5px solid #f59e0b !important; }
+                    .kpi-icon { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+                    .kpi-icon-bday { background: rgba(244,63,94,.14); color: #e11d48; }
+                    .kpi-icon-spend { background: rgba(16,185,129,.14); color: #059669; }
+                    .kpi-icon-qty { background: rgba(59,130,246,.14); color: #2563eb; }
+                    .kpi-icon-active { background: rgba(245,158,11,.14); color: #d97706; }
+                    .dash-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.03); overflow: hidden; margin-bottom: 20px; }
+                    .dash-panel.section-highlight { box-shadow: 0 0 0 3px rgba(59,130,246,.35), 0 10px 25px rgba(15,23,42,.08); }
+                    .rank-pill { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .78rem; }
+                    .rank-1 { background: #fef3c7; color: #b45309; }
+                    .rank-2 { background: #e2e8f0; color: #334155; }
+                    .rank-3 { background: #ffedd5; color: #c2410c; }
+                    .rank-other { background: #f1f5f9; color: #64748b; }
+                    .avatar-init { width: 34px; height: 34px; border-radius: 10px; background: #e0e7ff; color: #3730a3; font-weight: 700; font-size: .78rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+                </style>
+                <section id="tab-exec-dashboard" class="tab-panel">
+                    <div class="mb-header-banner d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <h2 class="h4 fw-bold mb-1">Membership Executive Dashboard</h2>
+                            <p class="small text-slate-300 mb-0">Birthdays, top spending, visit frequency &amp; active member insights.</p>
+                        </div>
+                        <span class="badge bg-white text-dark px-3 py-2 rounded-3 shadow-sm">
+                            <i class="fa-regular fa-calendar me-1 text-primary"></i> Today: <span id="exec-today-lbl">{{ now()->format('d M Y') }}</span>
+                        </span>
+                    </div>
+
+                    <div class="card border-0 shadow-sm mb-3 rounded-4">
+                        <div class="card-body">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-md-3">
+                                    <label class="form-label small fw-semibold">Outlet / Branch</label>
+                                    <select id="exec-outlet" class="form-select form-select-sm">
+                                        <option value="0">All Outlets</option>
+                                        @foreach($outlets as $o)
+                                            <option value="{{ $o->ID }}">{{ $o->Nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small fw-semibold">Date From (Top Ranking)</label>
+                                    <input type="date" id="exec-from" class="form-control form-control-sm" value="{{ now()->subDays(29)->format('Y-m-d') }}">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small fw-semibold">Date To</label>
+                                    <input type="date" id="exec-to" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label small fw-semibold">Top List Limit</label>
+                                    <select id="exec-limit" class="form-select form-select-sm">
+                                        <option value="5">Top 5</option>
+                                        <option value="10" selected>Top 10</option>
+                                        <option value="20">Top 20</option>
+                                        <option value="50">Top 50</option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-3 d-flex gap-1">
+                                    <button type="button" class="btn btn-primary btn-sm flex-grow-1" onclick="loadExecutiveDashboard()">
+                                        <i class="fa-solid fa-rotate me-1"></i> Apply
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setExecQuickRange(30)">30 Days</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setExecQuickRange(90)">90 Days</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- 4 KPI Cards --}}
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card kpi-card kpi-bday" onclick="focusDashSection('panel-birthdays')">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <div class="kpi-icon kpi-icon-bday"><i class="fa-solid fa-cake-candles"></i></div>
+                                    <div>
+                                        <div class="small fw-bold text-uppercase text-muted" style="font-size:11px;">Birthdays (D-1 to D+7)</div>
+                                        <div class="h4 fw-bold mb-0" id="kpi-bday-count">0</div>
+                                        <div class="small text-muted" id="kpi-bday-sub">0 birthdays today</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card kpi-card kpi-spend" onclick="focusDashSection('panel-top-spend')">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <div class="kpi-icon kpi-icon-spend"><i class="fa-solid fa-gem"></i></div>
+                                    <div class="overflow-hidden">
+                                        <div class="small fw-bold text-uppercase text-muted" style="font-size:11px;">Top Spend Member</div>
+                                        <div class="h4 fw-bold mb-0 text-truncate" id="kpi-top-spend-val">Rp 0</div>
+                                        <div class="small text-muted text-truncate" id="kpi-top-spend-name">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card kpi-card kpi-qty" onclick="focusDashSection('panel-top-qty')">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <div class="kpi-icon kpi-icon-qty"><i class="fa-solid fa-bag-shopping"></i></div>
+                                    <div class="overflow-hidden">
+                                        <div class="small fw-bold text-uppercase text-muted" style="font-size:11px;">Most Frequent Member</div>
+                                        <div class="h4 fw-bold mb-0" id="kpi-top-qty-val">0x</div>
+                                        <div class="small text-muted text-truncate" id="kpi-top-qty-name">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card kpi-card kpi-active" onclick="focusDashSection('panel-active-members')">
+                                <div class="card-body d-flex align-items-center gap-3">
+                                    <div class="kpi-icon kpi-icon-active"><i class="fa-solid fa-users"></i></div>
+                                    <div class="overflow-hidden">
+                                        <div class="small fw-bold text-uppercase text-muted" style="font-size:11px;">Active Members (Period)</div>
+                                        <div class="h4 fw-bold mb-0" id="kpi-active-count">0</div>
+                                        <div class="small text-muted text-truncate" id="kpi-active-rev">Revenue: Rp 0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Upcoming & Recent Birthdays --}}
+                    <div class="dash-panel p-3" id="panel-birthdays">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                            <div>
+                                <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-gift text-danger me-2"></i>Upcoming &amp; Recent Birthdays</h3>
+                                <div class="small text-muted">Shows lifetime transaction value &amp; visit frequency to help determine promo or gift tiers.</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <select id="bday-show-limit" class="form-select form-select-sm" style="width: 80px;" onchange="renderBirthdaysTable()">
+                                    <option value="10" selected>10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+                                <input type="text" id="bday-search" class="form-control form-control-sm" style="width: 190px;" placeholder="Search birthday member..." oninput="renderBirthdaysTable()">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Member</th>
+                                        <th>Phone / Contact</th>
+                                        <th>Birth Date</th>
+                                        <th>Birthday Status</th>
+                                        <th class="text-end">Trans Qty</th>
+                                        <th class="text-end">Lifetime Spend</th>
+                                        <th>Promo Tier</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="exec-bday-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {{-- Top Spend & Most Frequent --}}
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-lg-6">
+                            <div class="dash-panel p-3 h-100 mb-0" id="panel-top-spend">
+                                <h3 class="h6 fw-bold mb-3"><i class="fa-solid fa-trophy text-success me-2"></i>Top Spend Members</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0 small">
+                                        <thead class="table-light"><tr><th>#</th><th>Member</th><th class="text-end">Qty</th><th class="text-end">Total Spend</th><th class="text-end">Action</th></tr></thead>
+                                        <tbody id="exec-top-spend-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="dash-panel p-3 h-100 mb-0" id="panel-top-qty">
+                                <h3 class="h6 fw-bold mb-3"><i class="fa-solid fa-fire text-primary me-2"></i>Most Frequent Members</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0 small">
+                                        <thead class="table-light"><tr><th>#</th><th>Member</th><th class="text-end">Trans Qty</th><th class="text-end">Total Spend</th><th class="text-end">Action</th></tr></thead>
+                                        <tbody id="exec-top-qty-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Active Members --}}
+                    <div class="dash-panel p-3" id="panel-active-members">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                            <div>
+                                <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-user-check text-warning me-2"></i>Active Members (Selected Period)</h3>
+                                <div class="small text-muted">Members who transacted during the selected date range.</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <select id="active-show-limit" class="form-select form-select-sm" style="width: 80px;" onchange="renderActiveMembersTable()">
+                                    <option value="10" selected>10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                    <option value="200">200</option>
+                                </select>
+                                <input type="text" id="active-search" class="form-control form-control-sm" style="width: 190px;" placeholder="Search active member..." oninput="renderActiveMembersTable()">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead class="table-light">
+                                    <tr><th>Member</th><th>Phone / Email</th><th class="text-end">Trans Qty</th><th class="text-end">Total Spend</th><th>Last Visit</th><th class="text-end">Actions</th></tr>
+                                </thead>
+                                <tbody id="exec-active-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
                 {{-- ==================== TAB 1: MEMBER LEVEL & POINTS ==================== --}}
-                <section id="tab-levels" class="tab-panel">
+                <section id="tab-levels" class="tab-panel d-none">
                     @if(!$user->isManagementAll())
                         <div class="alert alert-warning d-flex align-items-center gap-2 mb-3">
                             <i class="fa-solid fa-lock"></i>
@@ -482,6 +902,72 @@
     </div>
 </div>
 
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if($user->isManagementAll())
                                             <button type="submit" class="btn btn-primary mt-3 w-100">
                                                 <i class="fa-solid fa-check-circle me-1"></i> Apply Quick Point Rule
@@ -598,6 +1084,72 @@
     </div>
 </div>
 
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if($user->isManagementAll())
                                             <button type="submit" class="btn btn-outline-primary mt-3 w-100">
                                                 <i class="fa-solid fa-floppy-disk me-1"></i> Save Point Settings
@@ -688,6 +1240,72 @@
                     @if($user->isManagementAll() || $user->isManagementLimited())
                         <button type="submit" class="btn btn-primary">Save Tier</button>
                     @endif
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
                 </div>
             </form>
         </div>
@@ -979,6 +1597,72 @@
     </div>
 </div>
 
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if($user->isManagementAll())
                     {{-- ==================== TAB 6: BRANCH USERS (SOFT DELETE) ==================== --}}
                     <section id="tab-users" class="tab-panel d-none">
@@ -1260,6 +1944,72 @@
     </div>
 </div>
 
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @if($user->isManagementAll())
                         <button type="submit" class="btn btn-primary">Update Rule</button>
                     @endif
@@ -1360,6 +2110,72 @@
                     @if($user->isManagementAll() || $user->isManagementLimited())
                         <button type="submit" class="btn btn-primary">Save Tier</button>
                     @endif
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Executive Member History Modal (Top 5 Favorite Items + Last 50 Transactions) --}}
+<div class="modal fade" id="execHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-slate-900 text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Member Insights: <span id="eh-title"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3" id="eh-summary-cards"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-5">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-star text-warning me-1"></i>Top 5 Favorite Menu Items</h6>
+                        <ul class="list-group list-group-flush border rounded-3" id="eh-fav-list"></ul>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <h6 class="fw-bold small text-uppercase text-muted"><i class="fa-solid fa-receipt text-primary me-1"></i>Last 50 Transactions</h6>
+                        <div class="table-responsive border rounded-3" style="max-height: 300px;">
+                            <table class="table table-sm table-hover small mb-0">
+                                <thead class="table-light"><tr><th>Receipt</th><th>Date</th><th>Outlet</th><th>Pay</th><th class="text-end">Total</th></tr></thead>
+                                <tbody id="eh-tx-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Send Promo Email Modal --}}
+<div class="modal fade" id="promoEmailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-envelope text-primary me-2"></i>Send Promo Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="promo-email-form" enctype="multipart/form-data">
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Recipient Email(s) *</label>
+                        <input type="text" name="to_email" id="pe-to" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Subject *</label>
+                        <input type="text" name="subject" id="pe-subject" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message *</label>
+                        <textarea name="body" id="pe-body" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Attachment (Optional, max 5MB)</label>
+                        <input type="file" name="attachment" id="pe-file" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane me-1"></i> Send Email</button>
                 </div>
             </form>
         </div>
@@ -1505,6 +2321,7 @@ function esc(s) {
 }
 
 const TAB_TITLES = {
+    'exec-dashboard': 'Membership Executive Dashboard',
     'levels': 'Member Level & Point Rules',
     'tiers': 'Member Tier Management',
     'members': 'Members',
@@ -1534,6 +2351,7 @@ $('.nav-tab-btn').on('click', function () {
     $('#tab-' + tab).removeClass('d-none');
     $('#page-title').text(reportKey ? $('#rep-type option:selected').text() : (TAB_TITLES[tab] || 'Dashboard'));
 
+    if (tab === 'exec-dashboard') loadExecutiveDashboard();
     if (tab === 'levels') loadMemberLevels();
     if (tab === 'tiers') loadMemberTiers();
     if (tab === 'members') loadMembers(memberPage);
@@ -2174,11 +2992,186 @@ function deleteTier(id, name) {
         .fail(xhr => showAlert(xhr.responseJSON?.error || 'Failed to delete tier.', 'danger'));
 }
 
+// ==================== 0. MEMBERSHIP EXECUTIVE DASHBOARD ====================
+let cachedExecBirthdays = [];
+let cachedExecActive = [];
+let cachedExecCanRev = true;
+
+function getInitials(name) {
+    const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(parts[0] || '?').substring(0, 2).toUpperCase();
+}
+
+function renderBirthdayBadge(off) {
+    if (off === -1) return '<span class="badge bg-secondary-subtle text-secondary">Yesterday</span>';
+    if (off === 0) return '<span class="badge bg-danger-subtle text-danger"><i class="fa-solid fa-cake-candles me-1"></i>Today</span>';
+    if (off === 1) return '<span class="badge bg-warning-subtle text-dark">Tomorrow (D+1)</span>';
+    return `<span class="badge bg-primary-subtle text-primary">D+${off}</span>`;
+}
+
+function renderPromoTierBadge(tier) {
+    if (tier === 'VIP') return '<span class="badge bg-success-subtle text-success"><i class="fa-solid fa-crown me-1"></i>VIP</span>';
+    if (tier === 'Potential') return '<span class="badge bg-primary-subtle text-primary">Potential</span>';
+    return '<span class="badge bg-secondary-subtle text-secondary">Regular</span>';
+}
+
+function renderRankPill(rank) {
+    const cls = rank <= 3 ? `rank-${rank}` : 'rank-other';
+    return `<span class="rank-pill ${cls}">${rank}</span>`;
+}
+
+function focusDashSection(panelId) {
+    const el = document.getElementById(panelId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('section-highlight');
+    setTimeout(() => el.classList.remove('section-highlight'), 1400);
+}
+
+function setExecQuickRange(days) {
+    const to = new Date();
+    const from = new Date();
+    from.setDate(to.getDate() - (days - 1));
+    $('#exec-from').val(from.toISOString().slice(0, 10));
+    $('#exec-to').val(to.toISOString().slice(0, 10));
+    loadExecutiveDashboard();
+}
+
+function loadExecutiveDashboard() {
+    $.get('/portal-api/executive-dashboard', {
+        outlet_id: $('#exec-outlet').val(),
+        date_from: $('#exec-from').val(),
+        date_to: $('#exec-to').val(),
+        top_limit: $('#exec-limit').val()
+    }).done(res => {
+        cachedExecCanRev = res.can_view_revenue !== false;
+        cachedExecBirthdays = res.birthdays || [];
+        cachedExecActive = res.active_members || [];
+        const k = res.kpi || {};
+
+        $('#exec-today-lbl').text(res.today_label || '');
+        $('#kpi-bday-count').text(fmtNum(k.bday_window_count));
+        $('#kpi-bday-sub').text(`${fmtNum(k.bday_today_count)} birthdays today`);
+        $('#kpi-top-spend-val').text(cachedExecCanRev ? ('Rp ' + fmtNum(k.top_spend_val)) : 'Restricted');
+        $('#kpi-top-spend-name').text(k.top_spend_name || '-');
+        $('#kpi-top-qty-val').text(`${fmtNum(k.top_qty_val)}x`);
+        $('#kpi-top-qty-name').text(k.top_qty_name || '-');
+        $('#kpi-active-count').text(fmtNum(k.active_count));
+        $('#kpi-active-rev').text(cachedExecCanRev ? ('Revenue: Rp ' + fmtNum(k.active_revenue)) : 'Revenue: Restricted');
+
+        renderBirthdaysTable();
+        renderActiveMembersTable();
+
+        const renderRankRows = (list, primaryKey) => (list || []).map((r, i) => `
+            <tr style="cursor:pointer;" onclick="openExecHistory('${esc(r.Number)}')">
+                <td>${renderRankPill(i + 1)}</td>
+                <td><div class="fw-semibold">${esc(r.Name)}</div><div class="text-xs text-muted">${esc(r.Number)}</div></td>
+                <td class="text-end fw-semibold">${fmtNum(r.TransCount)}x</td>
+                <td class="text-end fw-bold text-success">${cachedExecCanRev ? ('Rp ' + fmtNum(r.TotalSpend)) : 'Restricted'}</td>
+                <td class="text-end" onclick="event.stopPropagation()">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="openExecHistory('${esc(r.Number)}')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+                </td>
+            </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-3">No transactions in selected period.</td></tr>';
+
+        $('#exec-top-spend-tbody').html(renderRankRows(res.top_spend));
+        $('#exec-top-qty-tbody').html(renderRankRows(res.top_qty));
+    }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load Executive Dashboard.', 'danger'));
+}
+
+function renderBirthdaysTable() {
+    const q = ($('#bday-search').val() || '').toLowerCase().trim();
+    const lim = Number($('#bday-show-limit').val() || 10);
+    const filtered = cachedExecBirthdays.filter(r => !q || String(r.name).toLowerCase().includes(q) || String(r.number).toLowerCase().includes(q) || String(r.mobile_no).toLowerCase().includes(q));
+    const slice = filtered.slice(0, lim);
+
+    $('#exec-bday-tbody').html(slice.map(r => `
+        <tr style="cursor:pointer;" onclick="openExecHistory('${esc(r.number)}')">
+            <td>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="avatar-init">${esc(getInitials(r.name))}</span>
+                    <div><div class="fw-semibold">${esc(r.name)}</div><div class="text-xs text-muted">${esc(r.number)}</div></div>
+                </div>
+            </td>
+            <td>${esc(r.mobile_no || '-')}</td>
+            <td>${esc(r.dob_text)}</td>
+            <td>${renderBirthdayBadge(r.day_offset)}</td>
+            <td class="text-end fw-semibold">${fmtNum(r.trans_count)}x</td>
+            <td class="text-end fw-bold text-success">${cachedExecCanRev ? ('Rp ' + fmtNum(r.total_spend)) : 'Restricted'}</td>
+            <td>${renderPromoTierBadge(r.promo_tier)}</td>
+            <td class="text-end" onclick="event.stopPropagation()">
+                <button class="btn btn-sm btn-outline-secondary" onclick="openExecHistory('${esc(r.number)}')"><i class="fa-solid fa-clock-rotate-left me-1"></i>History</button>
+            </td>
+        </tr>`).join('') || '<tr><td colspan="8" class="text-center text-muted py-4">No birthday members found.</td></tr>');
+}
+
+function renderActiveMembersTable() {
+    const q = ($('#active-search').val() || '').toLowerCase().trim();
+    const lim = Number($('#active-show-limit').val() || 10);
+    const filtered = cachedExecActive.filter(r => !q || String(r.Name).toLowerCase().includes(q) || String(r.Number).toLowerCase().includes(q) || String(r.MobileNo).toLowerCase().includes(q));
+    const slice = filtered.slice(0, lim);
+
+    $('#exec-active-tbody').html(slice.map(r => `
+        <tr style="cursor:pointer;" onclick="openExecHistory('${esc(r.Number)}')">
+            <td><div class="fw-semibold">${esc(r.Name)}</div><div class="text-xs text-muted">${esc(r.Number)}</div></td>
+            <td><div>${esc(r.MobileNo || '-')}</div><div class="text-xs text-muted">${esc(r.Email || '')}</div></td>
+            <td class="text-end fw-semibold">${fmtNum(r.TransCount)}x</td>
+            <td class="text-end fw-bold text-success">${cachedExecCanRev ? ('Rp ' + fmtNum(r.TotalSpend)) : 'Restricted'}</td>
+            <td>${esc(r.LastTransDate || '-')}</td>
+            <td class="text-end text-nowrap" onclick="event.stopPropagation()">
+                <button class="btn btn-sm btn-outline-secondary" onclick="openExecHistory('${esc(r.Number)}')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
+                <button class="btn btn-sm btn-outline-primary" onclick="openPromoEmailModal('${esc(r.Email || '')}', '${esc(r.Name)}')" title="Send Promo Email"><i class="fa-solid fa-envelope"></i></button>
+            </td>
+        </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No active members in selected period.</td></tr>');
+}
+
+function openExecHistory(memberNo) {
+    $('#eh-title').text(memberNo);
+    $('#eh-summary-cards').html('');
+    $('#eh-fav-list').html('<li class="list-group-item text-muted small">Loading...</li>');
+    $('#eh-tx-tbody').html('<tr><td colspan="5" class="text-center small">Loading...</td></tr>');
+    new bootstrap.Modal(document.getElementById('execHistoryModal')).show();
+
+    $.get(`/portal-api/executive-dashboard/member-history/${encodeURIComponent(memberNo)}`).done(res => {
+        $('#eh-title').text(`${res.member_name} (${res.member_no})`);
+        const canRev = res.can_view_revenue !== false;
+        $('#eh-summary-cards').html([
+            ['Points Balance', fmtNum(res.points) + ' pts'],
+            ['Total Visits', fmtNum(res.total_trans) + 'x'],
+            ['Lifetime Spend', canRev ? ('Rp ' + fmtNum(res.total_spend)) : 'Restricted'],
+            ['Avg Spend', canRev ? ('Rp ' + fmtNum(res.avg_spend)) : 'Restricted'],
+        ].map(([l, v]) => `<div class="col-6 col-md-3"><div class="border rounded-3 p-2 bg-light"><div class="text-xs text-muted">${l}</div><div class="fw-bold">${v}</div></div></div>`).join(''));
+
+        $('#eh-fav-list').html((res.favorite_items || []).map(f => `<li class="list-group-item d-flex justify-content-between small"><span>${esc(f.ItemName)}</span><span class="badge bg-primary-subtle text-primary">${fmtNum(f.TotalQty)}x</span></li>`).join('') || '<li class="list-group-item text-muted small">No favorite items yet.</li>');
+
+        $('#eh-tx-tbody').html((res.transactions || []).map(t => `<tr>
+            <td>${esc(t.SalesNo)}</td><td>${esc(t.TransDate)}</td><td>${esc(t.OutletName)}</td><td>${esc(t.PayNm)}</td>
+            <td class="text-end fw-semibold">${canRev ? ('Rp ' + fmtNum(t.Total)) : 'Restricted'}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted">No transactions found.</td></tr>');
+    }).fail(xhr => showAlert(xhr.responseJSON?.error || 'Failed to load member history.', 'danger'));
+}
+
+function openPromoEmailModal(email, name) {
+    $('#pe-to').val(email);
+    $('#pe-subject').val(`Special Member Promo for ${name}`);
+    $('#pe-body').val(`Dear ${name},\n\nThank you for being our valued member! Enjoy special privileges on your next visit.`);
+    $('#pe-file').val('');
+    new bootstrap.Modal(document.getElementById('promoEmailModal')).show();
+}
+
+$('#promo-email-form').on('submit', function (e) {
+    e.preventDefault();
+    const fd = new FormData(this);
+    $.ajax({ url: '/portal-api/executive-dashboard/send-promo-email', method: 'POST', data: fd, processData: false, contentType: false })
+        .done(res => { bootstrap.Modal.getInstance(document.getElementById('promoEmailModal')).hide(); showAlert(res.message); })
+        .fail(xhr => showAlert(xhr.responseJSON?.error || xhr.responseJSON?.message || 'Failed to send email.', 'danger'));
+});
+
 $(function () {
     if (IS_MEMBER_ROLE) {
         loadMemberHome();
     } else {
-        loadMemberLevels();
+        loadExecutiveDashboard();
     }
 });
 </script>
