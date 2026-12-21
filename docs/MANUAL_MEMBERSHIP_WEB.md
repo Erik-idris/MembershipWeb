@@ -51,6 +51,16 @@ Digunakan untuk mengatur rumus berapa poin yang didapatkan member setiap kali be
 | **Minimum Transaction (Rp)** | Nilai transaksi minimal agar transaksi berhak mendapat poin. Isi `0` jika tanpa minimal. | `100000` (minimal belanja Rp 100.000) |
 | **Deactivate existing active PURCHASE rules** | Jika dicentang, aturan `PURCHASE` lama untuk tier yang sama otomatis dinonaktifkan agar tidak terjadi perhitungan ganda (*double point*). | **Centang** untuk mengganti aturan lama |
 
+#### Fungsi & Cara Kerja Centang `Deactivate existing active PURCHASE rules for this tier`
+Checkbox ini mengatur apa yang terjadi pada rule transaksi (`TriggerEvent = 'PURCHASE'`) yang **sudah ada dan masih aktif** untuk **Member Tier yang sedang dipilih**:
+- **Jika Dicentang (Default — Disarankan untuk aturan utama):**
+  - Sebelum menyimpan rule baru, sistem menonaktifkan (`IsActive = 0`) seluruh rule `PURCHASE` lama milik tier tersebut (tier lain tidak terpengaruh).
+  - Hasilnya: **hanya 1 rule baru** yang aktif untuk tier itu, sehingga **tidak terjadi perhitungan ganda (*double point*)** saat transaksi di POS.
+- **Jika Tidak Dicentang:**
+  - Rule `PURCHASE` lama untuk tier tersebut tetap dibiarkan `Active` (`IsActive = 1`).
+  - Karena rule baru dibuat dengan `StackMode = 'STACK'`, saat member berbelanja di POS, **poin dari rule lama dan rule baru akan dijumlahkan bersama**.
+  - Opsi tidak dicentang hanya cocok jika Anda memang sengaja ingin menumpuk dua rule sekaligus (misalnya rule reguler tetap jalan + ditambah rule bonus promo sementara).
+
 #### Contoh Perhitungan Earning Point:
 - **Skenario Type 1 (Nominal Kelipatan)**:
   - Pengaturan: `Spend Step = 10000`, `Points Earned per Step = 1`, `Base Amount = After Discount`, `Min Trans = 0`.
