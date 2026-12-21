@@ -147,6 +147,9 @@
                     <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="audit">
                         <i class="fa-solid fa-clipboard-list fa-fw text-amber-300"></i> <span>Audit Log</span>
                     </button>
+                    <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="errors">
+                        <i class="fa-solid fa-bug fa-fw text-rose-300"></i> <span>Error Logs</span>
+                    </button>
                 @endif
             @else
                 <div class="text-uppercase text-slate-400 fw-semibold px-2 pt-2 pb-1" style="font-size: 11px; letter-spacing: .06em;">My Membership</div>
@@ -295,6 +298,9 @@
                         </button>
                         <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="audit" data-bs-dismiss="offcanvas">
                             <i class="fa-solid fa-clipboard-list fa-fw text-amber-300"></i> <span>Audit Log</span>
+                        </button>
+                        <button type="button" class="nav-tab-btn btn text-start text-slate-300 d-flex align-items-center gap-2 px-3 py-2 rounded-3" data-tab="errors" data-bs-dismiss="offcanvas">
+                            <i class="fa-solid fa-bug fa-fw text-rose-300"></i> <span>Error Logs</span>
                         </button>
                     @endif
                 @else
@@ -586,6 +592,43 @@
                                 </thead>
                                 <tbody id="exec-active-tbody"></tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    {{-- P1-2: Point Liability & VIP Retention Watchlist --}}
+                    <div class="row g-3">
+                        <div class="col-12 col-lg-4">
+                            <div class="dash-panel p-3 h-100 mb-0">
+                                <h3 class="h6 fw-bold mb-2"><i class="fa-solid fa-scale-balanced text-indigo-600 me-2"></i>Point Liability</h3>
+                                <div class="small text-muted mb-3">Total unredeemed points across accessible members.</div>
+                                <div class="border rounded-3 p-3 bg-light mb-2">
+                                    <div class="text-xs text-muted text-uppercase fw-semibold">Outstanding Points</div>
+                                    <div class="h4 fw-bold text-primary mb-0 mt-1" id="liab-total-pts">0 pts</div>
+                                </div>
+                                <div class="border rounded-3 p-3 bg-light">
+                                    <div class="text-xs text-muted text-uppercase fw-semibold">Estimated Redeem Value</div>
+                                    <div class="h5 fw-bold text-danger mb-0 mt-1" id="liab-est-rp">Rp 0</div>
+                                    <div class="text-xs text-muted mt-1" id="liab-rval-note"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-8">
+                            <div class="dash-panel p-3 h-100 mb-0">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div>
+                                        <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-user-clock text-danger me-2"></i>VIP Retention Watchlist (&gt; 30 Days Inactive)</h3>
+                                        <div class="small text-muted">High-value VIP members who have not visited in over 30 days.</div>
+                                    </div>
+                                </div>
+                                <div class="table-responsive" style="max-height: 260px;">
+                                    <table class="table table-hover align-middle mb-0 small">
+                                        <thead class="table-light">
+                                            <tr><th>Member</th><th class="text-end">Visits</th><th class="text-end">Lifetime Spend</th><th>Last Visit</th><th class="text-end">Inactive</th><th class="text-end">Action</th></tr>
+                                        </thead>
+                                        <tbody id="exec-vip-watchlist-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -984,8 +1027,11 @@
                                     <button type="button" class="btn btn-primary flex-grow-1" onclick="loadMembers(1)">
                                         <i class="fa-solid fa-magnifying-glass me-1"></i> Search
                                     </button>
-                                    <button type="button" class="btn btn-outline-success" onclick="exportMembersCsv()" title="Export Members CSV">
-                                        <i class="fa-solid fa-file-csv me-1"></i> Export
+                                    <button type="button" class="btn btn-outline-success" onclick="exportMembersCsv()" title="Export CSV">
+                                        <i class="fa-solid fa-file-csv"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary" onclick="exportMembersXlsx()" title="Export Excel (.xlsx)">
+                                        <i class="fa-solid fa-file-excel"></i>
                                     </button>
                                     <button type="button" class="btn btn-success" onclick="openMemberModal()">
                                         <i class="fa-solid fa-plus"></i> Add
@@ -996,7 +1042,7 @@
                     </div>
 
                     <div class="card border-0 shadow-sm">
-                        <div class="table-responsive">
+                        <div class="table-responsive d-none d-md-block">
                             <table class="table table-hover align-middle mb-0 small">
                                 <thead class="table-light">
                                     <tr>
@@ -1012,6 +1058,7 @@
                                 <tbody id="members-tbody"></tbody>
                             </table>
                         </div>
+                        <div class="d-md-none p-2 d-flex flex-column gap-2" id="members-mobile-cards"></div>
                         <div class="card-footer bg-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
                             <div class="small text-muted" id="members-meta">Showing 0 members</div>
                             <div class="btn-group btn-group-sm">
@@ -1102,6 +1149,9 @@
                                     </button>
                                     <button type="button" class="btn btn-outline-success btn-sm" onclick="exportReportCsv()" title="Export CSV">
                                         <i class="fa-solid fa-file-csv"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="exportReportXlsx()" title="Export Excel (.xlsx)">
+                                        <i class="fa-solid fa-file-excel"></i>
                                     </button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()" title="Print">
                                         <i class="fa-solid fa-print"></i>
@@ -1288,6 +1338,33 @@
                                         </tr>
                                     </thead>
                                     <tbody id="audit-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    {{-- ==================== TAB 9: ERROR LOGS (management_all ONLY) ==================== --}}
+                    <section id="tab-errors" class="tab-panel d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <div>
+                                <h2 class="h6 fw-bold mb-0">System Error Logs</h2>
+                                <div class="small text-muted">Captured exceptions with reference code, file/line, and stack trace (try/catch crash guard).</div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-light border" onclick="loadErrorLogs()"><i class="fa-solid fa-rotate me-1"></i>Refresh</button>
+                        </div>
+                        <div class="card border-0 shadow-sm">
+                            <div class="table-responsive" style="max-height: 540px;">
+                                <table class="table table-hover align-middle mb-0 small">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Ref Code</th>
+                                            <th>Context / Actor</th>
+                                            <th>Error Message</th>
+                                            <th>Location</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="errors-tbody"></tbody>
                                 </table>
                             </div>
                         </div>
@@ -1862,6 +1939,7 @@ const TAB_TITLES = {
     'reports': 'Member Transaction Report',
     'users': 'Branch Users & Access Control',
     'audit': 'Portal Activity Audit Log',
+    'errors': 'System Error Logs',
     'member-home': 'My Membership Profile'
 };
 
@@ -1899,6 +1977,7 @@ $('.nav-tab-btn').on('click', function () {
     if (tab === 'reports') loadReport();
     if (tab === 'users') loadUsers();
     if (tab === 'audit') loadAuditLogs();
+    if (tab === 'errors') loadErrorLogs();
     if (tab === 'member-home') loadMemberHome();
 
     const newHash = reportKey ? `#reports/${reportKey}` : `#${tab}`;
@@ -2087,6 +2166,12 @@ function exportMembersCsv() {
     window.location.href = `/portal-api/members/export?q=${q}&outlet_id=${outletId}`;
 }
 
+function exportMembersXlsx() {
+    const q = encodeURIComponent($('#member-search-q').val() || '');
+    const outletId = encodeURIComponent($('#member-filter-outlet').val() || 0);
+    window.location.href = `/portal-api/members/export-xlsx?q=${q}&outlet_id=${outletId}`;
+}
+
 function loadMembers(page = 1) {
     memberPage = page;
     $.get('/portal-api/members', {
@@ -2112,6 +2197,20 @@ function loadMembers(page = 1) {
             </td>
         </tr>`).join('');
         $('#members-tbody').html(rows || '<tr><td colspan="7" class="text-center text-muted py-4">No members found.</td></tr>');
+        const mobileCards = (res.members || []).map(m => `
+            <div class="border rounded-3 p-3 bg-white shadow-xs" onclick='openMemberModal(${JSON.stringify(m)})'>
+                <div class="d-flex justify-content-between align-items-start">
+                    <div><div class="fw-bold">${esc(m.Name)}</div><div class="text-xs text-muted">${esc(m.Number)} &bull; ${esc(m.MobileNo)}</div></div>
+                    <span class="badge bg-primary-subtle text-primary">${fmtNum(m.Points)} pts</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
+                    <span class="text-muted">${esc(m.OutletName || '-')} (${esc(m.TierName || '-')})</span>
+                    <div onclick="event.stopPropagation()">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="viewHistory('${esc(m.Number)}')"><i class="fa-solid fa-clock-rotate-left"></i></button>
+                    </div>
+                </div>
+            </div>`).join('');
+        $('#members-mobile-cards').html(mobileCards || '<div class="text-center text-muted py-4 small">No members found.</div>');
         $('#members-meta').text(`Page ${res.page} • Total ${res.total} members`);
         $('#members-prev').prop('disabled', res.page <= 1).off('click').on('click', () => loadMembers(res.page - 1));
         $('#members-next').prop('disabled', res.page * res.per_page >= res.total).off('click').on('click', () => loadMembers(res.page + 1));
@@ -2286,6 +2385,18 @@ function exportReportCsv() {
     URL.revokeObjectURL(url);
 }
 
+function exportReportXlsx() {
+    const params = $.param({
+        report_type: $('#rep-type').val(),
+        date_from: $('#rep-from').val(),
+        date_to: $('#rep-to').val(),
+        brand_id: $('#rep-brand').val(),
+        outlet_id: $('#rep-outlet').val(),
+        member_no: $('#rep-member').val()
+    });
+    window.location.href = `/portal-api/reports/export-xlsx?${params}`;
+}
+
 // ==================== 6. BRANCH USERS (management_all) ====================
 function syncUserRoleFields() {
     const role = $('#u-role').val();
@@ -2448,19 +2559,32 @@ function loadMemberHome() {
             return;
         }
         $('#member-profile-cards').html(`
-            <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body">
-                <div class="text-xs text-muted text-uppercase">Member Name &amp; No</div>
-                <div class="h5 fw-bold mt-1">${esc(m.Name)}</div>
-                <div class="small text-muted">${esc(m.Number)} &bull; ${esc(m.TierName || 'Member')}</div>
-            </div></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="col-12 col-lg-5">
+                <div class="card border-0 shadow-sm text-white rounded-4" style="background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);">
+                    <div class="card-body d-flex align-items-center justify-content-between gap-3">
+                        <div>
+                            <div class="text-xs text-uppercase text-indigo-200 fw-semibold">Digital Member Card</div>
+                            <div class="h5 fw-bold mt-1 mb-0">${esc(m.Name)}</div>
+                            <div class="small text-indigo-200">${esc(m.Number)} &bull; ${esc(m.TierName || 'Member')}</div>
+                            <div class="h4 fw-bold text-amber-300 mt-2 mb-0">${fmtNum(m.Points)} pts</div>
+                        </div>
+                        <div class="bg-white p-2 rounded-3 flex-shrink-0" id="member-qr-box" title="Scan at POS"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
                 <div class="text-xs text-muted text-uppercase">Available Points</div>
                 <div class="h3 fw-bold text-primary mt-1">${fmtNum(m.Points)} pts</div>
             </div></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body">
+            <div class="col-6 col-lg-4"><div class="card border-0 shadow-sm h-100"><div class="card-body">
                 <div class="text-xs text-muted text-uppercase">Home Outlet</div>
                 <div class="h5 fw-bold mt-1">${esc(m.OutletName || '-')}</div>
             </div></div></div>`);
+
+        if (typeof QRCode !== 'undefined' && document.getElementById('member-qr-box')) {
+            $('#member-qr-box').empty();
+            new QRCode(document.getElementById('member-qr-box'), { text: String(m.Number), width: 84, height: 84 });
+        }
 
         $.get(`/portal-api/members/${encodeURIComponent(m.Number)}/history`).done(h => {
             $('#member-own-sales').html((h.sales || []).map(s => `<tr>
@@ -2643,6 +2767,23 @@ function loadExecutiveDashboard() {
         $('#exec-top-spend-tbody').html(renderRankRows(res.top_spend));
         $('#exec-top-qty-tbody').html(renderRankRows(res.top_qty));
         renderExecCharts(res.charts || {}, cachedExecCanRev);
+
+        const liab = res.point_liability || {};
+        $('#liab-total-pts').text(fmtNum(liab.total_points) + ' pts');
+        $('#liab-est-rp').text(cachedExecCanRev ? ('Rp ' + fmtNum(liab.estimated_rp)) : 'Restricted');
+        $('#liab-rval-note').text(cachedExecCanRev ? (`Based on Rp ${fmtNum(liab.redeem_value)} / pt`) : 'Revenue restricted (rptPriv=0)');
+
+        $('#exec-vip-watchlist-tbody').html((res.vip_watchlist || []).map(v => `
+            <tr style="cursor:pointer;" onclick="openExecHistory('${esc(v.Number)}')">
+                <td><div class="fw-semibold">${esc(v.Name)}</div><div class="text-xs text-muted">${esc(v.Number)}</div></td>
+                <td class="text-end">${fmtNum(v.TransCount)}x</td>
+                <td class="text-end fw-bold">${cachedExecCanRev ? ('Rp ' + fmtNum(v.TotalSpend)) : 'Restricted'}</td>
+                <td>${esc(v.LastTransDate)}</td>
+                <td class="text-end"><span class="badge bg-danger-subtle text-danger">${v.DaysSinceVisit} days</span></td>
+                <td class="text-end" onclick="event.stopPropagation()">
+                    <button class="btn btn-sm btn-outline-primary" onclick="openPromoEmailModal('${esc(v.Email || '')}', '${esc(v.Name)}')" title="Send Win-Back Promo"><i class="fa-solid fa-envelope"></i></button>
+                </td>
+            </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-3">All VIP members visited within the last 30 days.</td></tr>');
     }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to load Executive Dashboard.', 'danger'));
 }
 
@@ -2789,6 +2930,19 @@ function loadAuditLogs() {
             <td>${esc(l.summary)}</td>
             <td class="text-xs text-muted">${esc(l.ip_address || '-')}</td>
         </tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No audit logs recorded yet.</td></tr>');
+    });
+}
+
+function loadErrorLogs() {
+    if (!IS_MGMT_ALL) return;
+    $.get('/portal-api/error-logs').done(res => {
+        $('#errors-tbody').html((res.logs || []).map(l => `<tr>
+            <td class="text-nowrap">${esc(l.created_at)}</td>
+            <td><span class="badge bg-danger-subtle text-danger">${esc(l.error_code)}</span></td>
+            <td><div class="fw-semibold">${esc(l.context)}</div><div class="text-xs text-muted">${esc(l.actor_usr || '-')} (${esc(l.http_method || '-')})</div></td>
+            <td><div class="fw-semibold text-danger">${esc(l.message)}</div><div class="text-xs text-muted">${esc(l.exception_class)}</div></td>
+            <td class="text-xs text-muted">${esc(l.file_line || '-')}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No system errors logged.</td></tr>');
     });
 }
 

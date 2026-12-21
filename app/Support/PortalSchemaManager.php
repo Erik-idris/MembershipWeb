@@ -10,7 +10,7 @@ class PortalSchemaManager
 {
     public static function ensureReadyOnce(): void
     {
-        Cache::remember('portal_schema_ready_v2', 3600, function () {
+        Cache::remember('portal_schema_ready_v3', 3600, function () {
             self::syncSchema();
             return true;
         });
@@ -133,6 +133,31 @@ class PortalSchemaManager
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
             ");
             $changes[] = 'Created cld_portal_audit table.';
+        }
+
+        // 4. cld_portal_error_log table (Detailed Error Log & Crash Prevention)
+        if (!Schema::hasTable('cld_portal_error_log')) {
+            DB::statement("
+                CREATE TABLE `cld_portal_error_log` (
+                    `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+                    `error_code` VARCHAR(32) NOT NULL,
+                    `context` VARCHAR(100) NOT NULL,
+                    `actor_usr` VARCHAR(30) NULL,
+                    `http_method` VARCHAR(10) NULL,
+                    `url` VARCHAR(255) NULL,
+                    `exception_class` VARCHAR(120) NOT NULL,
+                    `message` VARCHAR(500) NOT NULL,
+                    `file_line` VARCHAR(255) NULL,
+                    `stack_trace` TEXT NULL,
+                    `request_payload` TEXT NULL,
+                    `ip_address` VARCHAR(45) NULL,
+                    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (`id`),
+                    KEY `idx_err_created` (`created_at`),
+                    KEY `idx_err_code` (`error_code`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8
+            ");
+            $changes[] = 'Created cld_portal_error_log table.';
         }
 
         return $changes;

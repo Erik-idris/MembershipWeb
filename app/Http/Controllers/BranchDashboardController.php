@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\BranchUser;
 use App\Support\BranchBranding;
+use App\Support\PortalErrorLogger;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
 
 class BranchDashboardController extends Controller
 {
@@ -1501,6 +1505,52 @@ class BranchDashboardController extends Controller
                 'redeemed' => round((float) $r->redeemed, 2),
             ])->values();
 
+        // 5. P1-2 Point Liability & VIP Retention Watchlist
+        $liabQ = DB::table('cld_member as m')
+            ->where('m.IsDeleted', 0)
+            ->where(fn ($w) => $w->where('m.CustID', $custId)->orWhereRaw('? = 0', [$custId]));
+        if ($allowedIds !== null) $liabQ->whereIn('m.OutletID', empty($allowedIds) ? [-1] : $allowedIds);
+        if ($outletId > 0) $liabQ->where('m.OutletID', $outletId);
+        $totalOutstandingPoints = round((float) $liabQ->sum('m.Points'), 2);
+
+        $defaultRVal = (float) (DB::table('cld_pointsetting')
+            ->where('CustID', $custId)
+            ->where('IsActive', 1)
+            ->value('RPointValue')
+            ?? DB::table('cld_membertype')->where('CustID', $custId)->value('RPointValue')
+            ?? 1);
+
+        $vipQ = DB::table('cld_salesmaster as sm')
+            ->join('cld_member as m', function ($j) {
+                $j->on('m.Number', '=', 'sm.MemberNo')
+                  ->on('m.CustID', '=', 'sm.CustID')
+                  ->where('m.IsDeleted', '=', 0);
+            })
+            ->where('sm.flag', 1)
+            ->where('sm.MemberNo', '<>', '')
+            ->where(fn ($w) => $w->where('sm.CustID', $custId)->orWhereRaw('? = 0', [$custId]));
+        if ($allowedIds !== null) $vipQ->whereIn('sm.olId', empty($allowedIds) ? [-1] : $allowedIds);
+        if ($outletId > 0) $vipQ->where('sm.olId', $outletId);
+
+        $vipWatchlist = $vipQ->groupBy('m.Number', 'm.Name', 'm.MobileNo', 'm.Email')
+            ->selectRaw("m.Number, m.Name, IFNULL(m.MobileNo, '') as MobileNo, IFNULL(m.Email, '') as Email, COUNT(*) as TransCount, IFNULL(SUM(sm.Total), 0) as TotalSpend, MAX(sm.TransDate) as LastTransDate, DATEDIFF(CURDATE(), DATE(MAX(sm.TransDate))) as DaysSinceVisit")
+            ->havingRaw('(SUM(sm.Total) >= 5000000 OR COUNT(*) >= 10) AND MAX(sm.TransDate) < DATE_SUB(NOW(), INTERVAL 30 DAY)')
+            ->orderByDesc('TotalSpend')
+            ->limit(20)
+            ->get()
+            ->map(function ($r) use ($canViewRevenue) {
+                return [
+                    'Number'         => $r->Number,
+                    'Name'           => $r->Name,
+                    'MobileNo'       => $r->MobileNo,
+                    'Email'          => $r->Email,
+                    'TransCount'     => (int) $r->TransCount,
+                    'TotalSpend'     => $canViewRevenue ? (float) $r->TotalSpend : null,
+                    'LastTransDate'  => $r->LastTransDate ? Carbon::parse($r->LastTransDate)->format('d M Y') : '-',
+                    'DaysSinceVisit' => (int) $r->DaysSinceVisit,
+                ];
+            })->values();
+
         return response()->json([
             'today_label'      => Carbon::today()->format('d M Y'),
             'date_from'        => $fromDate,
@@ -1516,6 +1566,12 @@ class BranchDashboardController extends Controller
                 'active_count'      => $activeRows->count(),
                 'active_revenue'    => $canViewRevenue ? $activeRevenue : null,
             ],
+            'point_liability'  => [
+                'total_points'     => $totalOutstandingPoints,
+                'redeem_value'     => $canViewRevenue ? $defaultRVal : null,
+                'estimated_rp'     => $canViewRevenue ? round($totalOutstandingPoints * $defaultRVal, 2) : null,
+            ],
+            'vip_watchlist'    => $vipWatchlist,
             'charts'           => [
                 'daily_sales'  => $dailySales,
                 'daily_points' => $dailyPoints,
@@ -1636,20 +1692,28 @@ class BranchDashboardController extends Controller
         $htmlBody = nl2br(e($v['body']));
         $file     = $request->file('attachment');
 
-        Mail::html($htmlBody, function ($message) use ($emails, $v, $file) {
-            $message->to($emails)->subject($v['subject']);
-            if ($file) {
-                $message->attach($file->getRealPath(), [
-                    'as'   => $file->getClientOriginalName(),
-                    'mime' => $file->getMimeType(),
-                ]);
-            }
-        });
-
-        return response()->json(['message' => 'Promo email sent successfully!']);
+        try {
+            Mail::html($htmlBody, function ($message) use ($emails, $v, $file) {
+                $message->to($emails)->subject($v['subject']);
+                if ($file) {
+                    $message->attach($file->getRealPath(), [
+                        'as'   => $file->getClientOriginalName(),
+                        'mime' => $file->getMimeType(),
+                    ]);
+                }
+            });
+            $this->recordAudit($user, 'SEND_PROMO_EMAIL', 'promo_email', implode(',', $emails), "Sent promo email '{$v['subject']}'");
+            return response()->json(['message' => 'Promo email sent successfully!']);
+        } catch (\Throwable $e) {
+            $code = PortalErrorLogger::capture($e, 'BranchDashboardController::sendPromoEmail', $request);
+            return response()->json([
+                'error'      => "Failed to send promo email ({$code}): " . $e->getMessage(),
+                'error_code' => $code,
+            ], 500);
+        }
     }
 
-    // ==================== 10. PORTAL AUDIT LOGS (P0-3, management_all ONLY) ====================
+    // ==================== 10. PORTAL AUDIT & ERROR LOGS (management_all ONLY) ====================
     public function listAuditLogs()
     {
         $actor = $this->currentUser();
@@ -1661,5 +1725,95 @@ class BranchDashboardController extends Controller
             ->get(['id', 'actor_usr', 'actor_role', 'action', 'target_type', 'target_id', 'summary', 'ip_address', 'created_at']);
 
         return response()->json(['logs' => $logs]);
+    }
+
+    public function listErrorLogs()
+    {
+        $actor = $this->currentUser();
+        $this->ensureManagementAll($actor);
+
+        $logs = DB::table('cld_portal_error_log')
+            ->orderByDesc('id')
+            ->limit(150)
+            ->get(['id', 'error_code', 'context', 'actor_usr', 'http_method', 'url', 'exception_class', 'message', 'file_line', 'stack_trace', 'ip_address', 'created_at']);
+
+        return response()->json(['logs' => $logs]);
+    }
+
+    // ==================== 11. P1-3 NATIVE EXCEL (.XLSX) EXPORTS ====================
+    private function streamXlsx(string $filename, array $headers, array $dataRows)
+    {
+        $tmpPath = tempnam(sys_get_temp_dir(), 'xlsx_');
+        $writer  = new Writer();
+        $writer->openToFile($tmpPath);
+
+        $headerStyle = (new Style())->setFontBold();
+        $writer->addRow(Row::fromValues($headers, $headerStyle));
+
+        foreach ($dataRows as $r) {
+            $writer->addRow(Row::fromValues(array_values((array) $r)));
+        }
+        $writer->close();
+
+        return response()->download($tmpPath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function exportMembersXlsx(Request $request)
+    {
+        $user = $this->currentUser();
+        $this->ensureStaff($user);
+        $allowedIds = $user->allowedOutletIds();
+        $q          = trim((string) $request->query('q', ''));
+        $outletId   = (int) $request->query('outlet_id', 0);
+
+        $query = DB::table('cld_member as m')
+            ->leftJoin('cld_outlet as o', 'o.ID', '=', 'm.OutletID')
+            ->leftJoin('cld_membertype as mt', 'mt.ID', '=', 'm.MemberTypeID')
+            ->where('m.IsDeleted', 0);
+
+        if ($allowedIds !== null) $query->whereIn('m.OutletID', empty($allowedIds) ? [-1] : $allowedIds);
+        if ($outletId > 0) {
+            $this->assertOutletAllowed($user, $outletId);
+            $query->where('m.OutletID', $outletId);
+        }
+        if ($q !== '') {
+            $like = '%' . $q . '%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('m.Number', 'LIKE', $like)
+                    ->orWhere('m.Name', 'LIKE', $like)
+                    ->orWhere('m.MobileNo', 'LIKE', $like)
+                    ->orWhere('m.Email', 'LIKE', $like);
+            });
+        }
+
+        $rows = $query->select([
+            'm.Number', 'm.Name', 'm.MobileNo', 'm.Email', 'm.Sex', 'm.Address',
+            'm.JoinDate', 'm.Points', 'mt.Name as TierName', 'o.Kode as OutletCode', 'o.Nama as OutletName',
+        ])->orderByDesc('m.ID')->limit(10000)->get()->map(fn ($r) => [
+            $r->Number, $r->Name, $r->MobileNo, $r->Email, $r->Sex, $r->Address,
+            $r->JoinDate, (float) $r->Points, $r->TierName, $r->OutletCode, $r->OutletName,
+        ])->all();
+
+        $headers = ['Member No', 'Name', 'Mobile No', 'Email', 'Gender', 'Address', 'Join Date', 'Points', 'Tier', 'Outlet Code', 'Outlet Name'];
+        return $this->streamXlsx('members-export-' . now()->format('Ymd-His') . '.xlsx', $headers, $rows);
+    }
+
+    public function exportReportXlsx(Request $request)
+    {
+        $jsonResp = $this->memberReport($request);
+        $data     = $jsonResp->getData(true);
+        $rows     = $data['rows'] ?? [];
+        $rptType  = $data['report_type'] ?? 'report';
+
+        if (empty($rows)) {
+            return $this->streamXlsx("branch-report-{$rptType}.xlsx", ['Notice'], [['No data found in selected range.']]);
+        }
+
+        $headers = array_keys($rows[0]);
+        $dataRows = array_map(fn ($r) => array_map(fn ($v) => is_numeric($v) ? (float) $v : ($v ?? ''), array_values($r)), $rows);
+
+        return $this->streamXlsx("branch-report-{$rptType}-" . now()->format('Ymd-His') . '.xlsx', $headers, $dataRows);
     }
 }

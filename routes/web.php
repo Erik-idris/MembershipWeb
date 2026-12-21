@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
         // Members
         Route::get('/members', [BranchDashboardController::class, 'listMembers']);
         Route::get('/members/export', [BranchDashboardController::class, 'exportMembers']);
+        Route::get('/members/export-xlsx', [BranchDashboardController::class, 'exportMembersXlsx']);
         Route::post('/members', [BranchDashboardController::class, 'upsertMember']);
         Route::delete('/members/{memberNo}', [BranchDashboardController::class, 'deleteMember']);
         Route::get('/members/{memberNo}/history', [BranchDashboardController::class, 'memberHistory']);
@@ -45,6 +46,7 @@ Route::middleware('auth')->group(function () {
 
         // Member Transaction Report
         Route::get('/reports/member-transactions', [BranchDashboardController::class, 'memberReport']);
+        Route::get('/reports/export-xlsx', [BranchDashboardController::class, 'exportReportXlsx']);
 
         // Branch Users + Soft Delete (Management All Only)
         Route::get('/users', [BranchDashboardController::class, 'listBranchUsers']);
@@ -62,7 +64,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/executive-dashboard/member-history/{memberNo}', [BranchDashboardController::class, 'executiveMemberHistory']);
         Route::post('/executive-dashboard/send-promo-email', [BranchDashboardController::class, 'sendPromoEmail']);
 
-        // Portal Audit Logs (P0-3, Management All Only)
+        // Portal Audit & Error Logs (Management All Only)
         Route::get('/audit-logs', [BranchDashboardController::class, 'listAuditLogs']);
+        Route::get('/error-logs', [BranchDashboardController::class, 'listErrorLogs']);
     });
 });
