@@ -708,9 +708,14 @@
                     <div class="card border-0 shadow-sm mb-3">
                         <div class="card-body">
                             <div class="row g-2 align-items-end">
-                                <div class="col-12 col-md-5">
+                                <div class="col-12 col-md-4">
                                     <label class="form-label small fw-semibold">Search Member</label>
-                                    <input type="text" id="member-search-q" class="form-control" placeholder="Search by Member No, Name, Phone, or Email...">
+                                    <div class="input-group">
+                                        <input type="text" id="member-search-q" class="form-control" placeholder="Search by Member No, Name, Phone, or Email...">
+                                        <button type="button" class="btn btn-outline-secondary" id="clear-member-search" title="Clear Search">
+                                            <i class="fa-solid fa-xmark"></i> Clear
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="col-12 col-md-4">
                                     <label class="form-label small fw-semibold">Filter Outlet</label>
@@ -721,9 +726,12 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="col-12 col-md-3 d-flex gap-2">
+                                <div class="col-12 col-md-4 d-flex gap-2">
                                     <button type="button" class="btn btn-primary flex-grow-1" onclick="loadMembers(1)">
                                         <i class="fa-solid fa-magnifying-glass me-1"></i> Search
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success" onclick="exportMembersCsv()" title="Export Members CSV">
+                                        <i class="fa-solid fa-file-csv me-1"></i> Export
                                     </button>
                                     <button type="button" class="btn btn-success" onclick="openMemberModal()">
                                         <i class="fa-solid fa-plus"></i> Add
@@ -1499,7 +1507,7 @@ function esc(s) {
 const TAB_TITLES = {
     'levels': 'Member Level & Point Rules',
     'tiers': 'Member Tier Management',
-    'members': 'Members Directory',
+    'members': 'Members',
     'outlets': 'Outlets & Brands (View Only)',
     'rewards': 'Rewards & Outlet Availability',
     'reports': 'Member Transaction Report',
@@ -1681,6 +1689,20 @@ $('#rule-form').on('submit', function (e) {
 });
 
 // ==================== 2. MEMBERS ====================
+$('#clear-member-search').on('click', function () {
+    $('#member-search-q').val('');
+    loadMembers(1);
+});
+$('#member-search-q').on('keypress', function (e) {
+    if (e.which === 13) loadMembers(1);
+});
+
+function exportMembersCsv() {
+    const q = encodeURIComponent($('#member-search-q').val() || '');
+    const outletId = encodeURIComponent($('#member-filter-outlet').val() || 0);
+    window.location.href = `/portal-api/members/export?q=${q}&outlet_id=${outletId}`;
+}
+
 function loadMembers(page = 1) {
     memberPage = page;
     $.get('/portal-api/members', {

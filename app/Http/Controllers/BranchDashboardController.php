@@ -336,6 +336,55 @@ class BranchDashboardController extends Controller
         ]);
     }
 
+    public function exportMembers(Request $request)
+    {
+        $user = $this->currentUser();
+        $this->ensureStaff($user);
+        $allowedIds = $user->allowedOutletIds();
+        $q          = trim((string) $request->query('q', ''));
+        $outletId   = (int) $request->query('outlet_id', 0);
+
+        $query = DB::table('cld_member as m')
+            ->leftJoin('cld_outlet as o', 'o.ID', '=', 'm.OutletID')
+            ->leftJoin('cld_membertype as mt', 'mt.ID', '=', 'm.MemberTypeID')
+            ->where('m.IsDeleted', 0);
+
+        if ($allowedIds !== null) {
+            $query->whereIn('m.OutletID', empty($allowedIds) ? [-1] : $allowedIds);
+        }
+        if ($outletId > 0) {
+            $this->assertOutletAllowed($user, $outletId);
+            $query->where('m.OutletID', $outletId);
+        }
+        if ($q !== '') {
+            $like = '%' . $q . '%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('m.Number', 'LIKE', $like)
+                    ->orWhere('m.Name', 'LIKE', $like)
+                    ->orWhere('m.MobileNo', 'LIKE', $like)
+                    ->orWhere('m.Email', 'LIKE', $like);
+            });
+        }
+
+        $rows = $query->select([
+            'm.Number', 'm.Name', 'm.MobileNo', 'm.Email', 'm.Sex', 'm.Address',
+            'm.JoinDate', 'm.Points', 'mt.Name as TierName', 'o.Kode as OutletCode', 'o.Nama as OutletName',
+        ])->orderByDesc('m.ID')->limit(10000)->get();
+
+        $filename = 'members-export-' . now()->format('Ymd-His') . '.csv';
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Member No', 'Name', 'Mobile No', 'Email', 'Gender', 'Address', 'Join Date', 'Points', 'Tier', 'Outlet Code', 'Outlet Name']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r->Number, $r->Name, $r->MobileNo, $r->Email, $r->Sex, $r->Address,
+                    $r->JoinDate, $r->Points, $r->TierName, $r->OutletCode, $r->OutletName,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function upsertMember(Request $request)
     {
         $user = $this->currentUser();

@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
 
         // Members
         Route::get('/members', [BranchDashboardController::class, 'listMembers']);
+        Route::get('/members/export', [BranchDashboardController::class, 'exportMembers']);
         Route::post('/members', [BranchDashboardController::class, 'upsertMember']);
         Route::delete('/members/{memberNo}', [BranchDashboardController::class, 'deleteMember']);
         Route::get('/members/{memberNo}/history', [BranchDashboardController::class, 'memberHistory']);
