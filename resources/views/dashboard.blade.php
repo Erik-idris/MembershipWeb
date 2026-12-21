@@ -320,7 +320,7 @@
                         {{ $user->isMemberRole() ? 'My Membership Profile' : 'Member Level & Point Rules' }}
                     </h1>
                     <div class="text-xs text-muted">
-                        Branch: <strong>{{ $branchInfo->Nama ?? 'Branch' }}</strong> &bull;
+                        <strong>{{ $branchInfo->Nama ?? 'Din Taifung' }}</strong> &bull;
                         Accessible Outlets: <strong>{{ $outlets->count() }}</strong>
                     </div>
                 </div>
