@@ -782,8 +782,8 @@
                                             <div class="col-md-6">
                                                 <label class="form-label small fw-semibold">Calculation Type</label>
                                                 <select name="preset_type" id="qs-preset" class="form-select">
-                                                    <option value="nominal">Type 1: Nominal Spend Step (e.g. Rp 10,000 = 1 Pt)</option>
-                                                    <option value="percentage">Type 2: Percentage of Subtotal (e.g. 10%)</option>
+                                                    <option value="nominal">Type 1: Nominal Spend Step</option>
+                                                    <option value="percentage">Type 2: Percentage of Subtotal</option>
                                                 </select>
                                             </div>
 
