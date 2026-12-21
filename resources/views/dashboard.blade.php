@@ -756,13 +756,31 @@
                     <div class="row g-3">
                         <div class="col-12 col-lg-4">
                             <div class="card border-0 shadow-sm">
-                                <div class="card-header bg-white py-3 fw-bold">Brands (View Only)</div>
+                                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">Brands</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="brand-reset-btn" onclick="selectOutletBrand(0)">
+                                        Show All
+                                    </button>
+                                </div>
                                 <ul class="list-group list-group-flush" id="brands-list"></ul>
                             </div>
                         </div>
                         <div class="col-12 col-lg-8">
                             <div class="card border-0 shadow-sm">
-                                <div class="card-header bg-white py-3 fw-bold">Accessible Outlets</div>
+                                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <span class="fw-bold">Accessible Outlets</span>
+                                        <span class="badge bg-primary-subtle text-primary ms-1 d-none" id="outlet-brand-badge"></span>
+                                    </div>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-outline-success btn-sm" onclick="exportOutletsCsv()" title="Export CSV">
+                                            <i class="fa-solid fa-file-csv me-1"></i> CSV
+                                        </button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="exportOutletsXlsx()" title="Export Excel (.xlsx)">
+                                            <i class="fa-solid fa-file-excel me-1"></i> Excel
+                                        </button>
+                                    </div>
+                                </div>
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle mb-0 small">
                                         <thead class="table-light">

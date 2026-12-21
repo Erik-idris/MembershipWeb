@@ -1,4 +1,27 @@
-﻿{{-- Member Upsert Modal --}}
+﻿{{-- Outlet Detail Modal --}}
+<div class="modal fade" id="outletDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-shop text-primary me-2"></i>Outlet Detail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body row g-3 small">
+                <div class="col-4"><div class="text-muted">Outlet ID</div><div class="fw-bold" id="od-id"></div></div>
+                <div class="col-4"><div class="text-muted">Outlet Code</div><div class="fw-bold" id="od-code"></div></div>
+                <div class="col-4"><div class="text-muted">Brand</div><div class="fw-bold" id="od-brand"></div></div>
+                <div class="col-12"><div class="text-muted">Outlet Name</div><div class="fw-semibold fs-6" id="od-name"></div></div>
+                <div class="col-12"><div class="text-muted">Phone</div><div class="fw-semibold" id="od-phone"></div></div>
+                <div class="col-12"><div class="text-muted">Address</div><div class="border rounded-3 p-2 bg-light" id="od-address"></div></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Member Upsert Modal --}}
 <div class="modal fade" id="memberModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">

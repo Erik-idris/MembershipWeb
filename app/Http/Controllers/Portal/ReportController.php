@@ -21,6 +21,22 @@ class ReportController extends BasePortalController
         return response()->json(['brands' => $brands, 'outlets' => $outlets]);
     }
 
+    public function exportOutletsXlsx(Request $request)
+    {
+        $user    = $this->currentUser();
+        $brandId = (int) $request->query('brand_id', 0);
+        $outlets = $this->getAccessibleOutlets($user)
+            ->when($brandId > 0, fn ($c) => $c->where('brandID', $brandId))
+            ->values();
+
+        $rows = $outlets->map(fn ($o) => [
+            (int) $o->ID, $o->Kode, $o->Nama, $o->BrandName ?: '-', $o->Telp ?: '-', $o->Alamat ?: '-',
+        ])->all();
+
+        $headers = ['Outlet ID', 'Code', 'Outlet Name', 'Brand', 'Phone', 'Address'];
+        return ExcelExportService::download('outlets-export-' . now()->format('Ymd-His') . '.xlsx', $headers, $rows);
+    }
+
     public function rewardsMatrix()
     {
         $user       = $this->currentUser();

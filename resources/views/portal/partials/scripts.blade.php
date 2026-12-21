@@ -35,7 +35,7 @@ const TAB_TITLES = {
     'levels': 'Member Level & Point Rules',
     'tiers': 'Member Tier Management',
     'members': 'Members',
-    'outlets': 'Outlets & Brands (View Only)',
+    'outlets': 'Outlets & Brands',
     'rewards': 'Rewards & Outlet Availability',
     'reports': 'Member Transaction Report',
     'users': 'Branch Users & Access Control',
@@ -367,13 +367,83 @@ function viewHistory(memberNo) {
 }
 
 // ==================== 3. OUTLETS & BRANDS ====================
+let cachedBrands = [];
+let cachedOutlets = [];
+let selectedOutletBrandId = 0;
+
 function loadOutlets() {
     $.get('/portal-api/outlets').done(res => {
-        $('#brands-list').html((res.brands || []).map(b => `<li class="list-group-item d-flex justify-content-between"><span>${esc(b.Name)}</span><span class="text-muted">#${b.ID}</span></li>`).join('') || '<li class="list-group-item text-muted">No brands</li>');
-        $('#outlets-tbody').html((res.outlets || []).map(o => `<tr>
-            <td>#${o.ID}</td><td>${esc(o.Kode)}</td><td class="fw-semibold">${esc(o.Nama)}</td><td>${esc(o.BrandName || '-')}</td><td>${esc(o.Telp || '-')}</td>
-        </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted">No outlets assigned.</td></tr>');
+        cachedBrands = res.brands || [];
+        cachedOutlets = res.outlets || [];
+        renderBrandsList();
+        renderOutletsTable();
     });
+}
+
+function renderBrandsList() {
+    $('#brands-list').html(cachedBrands.map(b => {
+        const active = Number(selectedOutletBrandId) === Number(b.ID);
+        return `<li class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ${active ? 'active' : ''}"
+                    style="cursor:pointer;" onclick="selectOutletBrand(${b.ID})" title="Click to filter outlets by brand">
+            <span>${esc(b.Name)}</span>
+            <span class="${active ? 'text-white' : 'text-muted'}">#${b.ID}</span>
+        </li>`;
+    }).join('') || '<li class="list-group-item text-muted">No brands</li>');
+    $('#brand-reset-btn').toggleClass('d-none', selectedOutletBrandId === 0);
+}
+
+function selectOutletBrand(brandId) {
+    selectedOutletBrandId = (Number(selectedOutletBrandId) === Number(brandId)) ? 0 : Number(brandId);
+    renderBrandsList();
+    renderOutletsTable();
+}
+
+function getFilteredOutlets() {
+    if (!selectedOutletBrandId) return cachedOutlets;
+    return cachedOutlets.filter(o => Number(o.brandID) === Number(selectedOutletBrandId));
+}
+
+function renderOutletsTable() {
+    const list = getFilteredOutlets();
+    const bObj = cachedBrands.find(b => Number(b.ID) === Number(selectedOutletBrandId));
+    if (selectedOutletBrandId && bObj) {
+        $('#outlet-brand-badge').text(bObj.Name).removeClass('d-none');
+    } else {
+        $('#outlet-brand-badge').addClass('d-none');
+    }
+    $('#outlets-tbody').html(list.map(o => `<tr style="cursor:pointer;" onclick="openOutletDetailModal(${o.ID})" title="Click row to view outlet detail">
+        <td>#${o.ID}</td><td>${esc(o.Kode)}</td><td class="fw-semibold">${esc(o.Nama)}</td><td>${esc(o.BrandName || '-')}</td><td>${esc(o.Telp || '-')}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">No outlets found for selected brand.</td></tr>');
+}
+
+function openOutletDetailModal(outletId) {
+    const o = cachedOutlets.find(x => Number(x.ID) === Number(outletId));
+    if (!o) return;
+    $('#od-id').text('#' + o.ID);
+    $('#od-code').text(o.Kode || '-');
+    $('#od-brand').text(o.BrandName || '-');
+    $('#od-name').text(o.Nama || '-');
+    $('#od-phone').text(o.Telp || '-');
+    $('#od-address').text(o.Alamat || '-');
+    new bootstrap.Modal(document.getElementById('outletDetailModal')).show();
+}
+
+function exportOutletsCsv() {
+    const list = getFilteredOutlets();
+    if (!list.length) return showAlert('No outlets to export.', 'warning');
+    const headers = ['Outlet ID', 'Code', 'Outlet Name', 'Brand', 'Phone', 'Address'];
+    const lines = [headers.join(',')].concat(list.map(o => [o.ID, o.Kode, o.Nama, o.BrandName || '', o.Telp || '', o.Alamat || ''].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')));
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'outlets-export.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+function exportOutletsXlsx() {
+    window.location.href = `/portal-api/outlets/export-xlsx?brand_id=${selectedOutletBrandId || 0}`;
 }
 
 // ==================== 4. REWARDS ====================

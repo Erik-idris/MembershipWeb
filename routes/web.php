@@ -45,6 +45,7 @@ Route::middleware('auth')->group(function () {
 
         // Outlets, Rewards & Reports
         Route::get('/outlets', [ReportController::class, 'listOutlets']);
+        Route::get('/outlets/export-xlsx', [ReportController::class, 'exportOutletsXlsx']);
         Route::get('/rewards-matrix', [ReportController::class, 'rewardsMatrix']);
         Route::get('/reports/member-transactions', [ReportController::class, 'memberReport']);
         Route::get('/reports/export-xlsx', [ReportController::class, 'exportReportXlsx']);
