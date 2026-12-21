@@ -663,6 +663,74 @@
     </div>
 </div>
 
+{{-- Point Rule Detail & Edit Modal --}}
+<div class="modal fade" id="ruleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="ruleModalTitle">Point Rule Detail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="rule-form">
+                <div class="modal-body row g-3">
+                    <input type="hidden" id="rm-id">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Rule Name *</label>
+                        <input type="text" id="rm-name" class="form-control" maxlength="60" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Member Tier *</label>
+                        <select id="rm-tier" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Calculation Type *</label>
+                        <select id="rm-calc" class="form-select" required>
+                            <option value="PER_STEP">PER_STEP (Nominal Kelipatan)</option>
+                            <option value="PERCENT">PERCENT (Persentase)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 rm-step-field">
+                        <label class="form-label small fw-semibold">Spend Step (Rp)</label>
+                        <input type="number" step="1" id="rm-step" class="form-control" min="0">
+                    </div>
+                    <div class="col-md-6 rm-step-field">
+                        <label class="form-label small fw-semibold">Points per Step</label>
+                        <input type="number" step="0.01" id="rm-pps" class="form-control" min="0">
+                    </div>
+                    <div class="col-md-12 rm-pct-field d-none">
+                        <label class="form-label small fw-semibold">Earn Percentage (%)</label>
+                        <input type="number" step="0.01" id="rm-pct" class="form-control" min="0" max="100">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Base Amount</label>
+                        <select id="rm-base" class="form-select">
+                            <option value="AFTER_DISCOUNT">AFTER_DISCOUNT</option>
+                            <option value="SUBTOTAL">SUBTOTAL</option>
+                            <option value="TOTAL_INCL_TAX">TOTAL_INCL_TAX</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Minimum Transaction (Rp)</label>
+                        <input type="number" step="1" id="rm-min" class="form-control" min="0">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="rm-active">
+                            <label class="form-check-label small fw-semibold" for="rm-active">Rule is Active</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    @if($user->isManagementAll())
+                        <button type="submit" class="btn btn-primary">Update Rule</button>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {{-- Member History Modal --}}
 <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -805,6 +873,7 @@ const OWN_MEMBER_NO = @json($user->member_no);
 
 let memberPage = 1;
 let cachedReportRows = [];
+let cachedRules = [];
 let cachedUsers = [];
 let cachedAllOutlets = [];
 
@@ -894,7 +963,8 @@ $('#sim-amount, #qs-spend-step, #qs-point-step, #qs-earn-percent, #qs-min-trans'
 function loadMemberLevels() {
     $.get('/portal-api/member-levels').done(res => {
         const tierOpts = (res.member_types || []).map(t => `<option value="${t.ID}">${esc(t.Name)} (${t.EarnMultiplier}x)</option>`).join('');
-        $('#qs-tier, #ps-tier, #m-tier').html(tierOpts);
+        $('#qs-tier, #ps-tier, #m-tier, #rm-tier').html(tierOpts);
+        cachedRules = res.point_rules || [];
 
         const settingsMap = {};
         (res.point_settings || []).forEach(s => { settingsMap[s.MemberTypeID] = s; });
@@ -920,9 +990,9 @@ function loadMemberLevels() {
                 ? '<span class="badge bg-success-subtle text-success">Active</span>'
                 : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
             const btn = res.can_edit
-                ? `<td><button class="btn btn-xs btn-outline-primary btn-sm" onclick="toggleRule(${r.RuleID})">Toggle</button></td>`
+                ? `<td onclick="event.stopPropagation()"><button class="btn btn-xs btn-outline-primary btn-sm" onclick="toggleRule(${r.RuleID})">Toggle</button></td>`
                 : '';
-            return `<tr>
+            return `<tr style="cursor:pointer;" onclick="openRuleModal(${r.RuleID})" title="Click row to view / edit rule">
                 <td>#${r.RuleID}</td>
                 <td>${esc(r.TierName || r.MemberTypeID)}</td>
                 <td class="fw-semibold">${esc(r.RuleName)}</td>
@@ -957,6 +1027,56 @@ function toggleRule(ruleId) {
         .fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to toggle rule.', 'danger'));
 }
 
+function syncRuleModalCalcFields() {
+    const isPct = $('#rm-calc').val() === 'PERCENT';
+    $('.rm-step-field').toggleClass('d-none', isPct);
+    $('.rm-pct-field').toggleClass('d-none', !isPct);
+}
+$('#rm-calc').on('change', syncRuleModalCalcFields);
+
+function openRuleModal(ruleId) {
+    const r = cachedRules.find(x => Number(x.RuleID) === Number(ruleId));
+    if (!r) return;
+    $('#ruleModalTitle').text(`Point Rule #${r.RuleID}`);
+    $('#rm-id').val(r.RuleID);
+    $('#rm-name').val(r.RuleName || '');
+    $('#rm-tier').val(r.MemberTypeID);
+    $('#rm-calc').val(r.CalcType || 'PER_STEP');
+    $('#rm-step').val(r.SpendStep ?? 0);
+    $('#rm-pps').val(r.PointPerStep ?? 0);
+    $('#rm-pct').val(r.EarnPercent ?? 0);
+    $('#rm-base').val(r.BaseAmount || 'AFTER_DISCOUNT');
+    $('#rm-min').val(r.MinTrans ?? 0);
+    $('#rm-active').prop('checked', Number(r.IsActive) === 1);
+    syncRuleModalCalcFields();
+    $('#rule-form input, #rule-form select').prop('disabled', !IS_MGMT_ALL);
+    new bootstrap.Modal(document.getElementById('ruleModal')).show();
+}
+
+$('#rule-form').on('submit', function (e) {
+    e.preventDefault();
+    const ruleId = $('#rm-id').val();
+    $.ajax({
+        url: `/portal-api/point-rules/${ruleId}`,
+        method: 'PUT',
+        data: {
+            rule_name: $('#rm-name').val(),
+            member_type_id: $('#rm-tier').val(),
+            calc_type: $('#rm-calc').val(),
+            base_amount: $('#rm-base').val(),
+            spend_step: $('#rm-step').val(),
+            point_per_step: $('#rm-pps').val(),
+            earn_percent: $('#rm-pct').val(),
+            min_trans: $('#rm-min').val(),
+            is_active: $('#rm-active').is(':checked') ? 1 : 0
+        }
+    }).done(res => {
+        bootstrap.Modal.getInstance(document.getElementById('ruleModal')).hide();
+        showAlert(res.message);
+        loadMemberLevels();
+    }).fail(xhr => showAlert(xhr.responseJSON?.message || 'Failed to update rule.', 'danger'));
+});
+
 // ==================== 2. MEMBERS ====================
 function loadMembers(page = 1) {
     memberPage = page;
@@ -969,14 +1089,14 @@ function loadMembers(page = 1) {
         if ($('#m-tier').children().length === 0 && res.tiers) {
             $('#m-tier').html(res.tiers.map(t => `<option value="${t.ID}">${esc(t.Name)}</option>`).join(''));
         }
-        const rows = (res.members || []).map(m => `<tr>
+        const rows = (res.members || []).map(m => `<tr style="cursor:pointer;" onclick='openMemberModal(${JSON.stringify(m)})' title="Click row to view / edit member">
             <td class="fw-semibold">${esc(m.Number)}</td>
             <td>${esc(m.Name)}</td>
             <td><div>${esc(m.MobileNo)}</div><div class="text-muted text-xs">${esc(m.Email)}</div></td>
             <td>${esc(m.OutletName || '-')}</td>
             <td><span class="badge bg-info-subtle text-dark">${esc(m.TierName || '-')}</span></td>
             <td class="text-end fw-bold text-primary">${fmtNum(m.Points)}</td>
-            <td class="text-end text-nowrap">
+            <td class="text-end text-nowrap" onclick="event.stopPropagation()">
                 <button class="btn btn-sm btn-outline-secondary" onclick="viewHistory('${esc(m.Number)}')" title="History"><i class="fa-solid fa-clock-rotate-left"></i></button>
                 <button class="btn btn-sm btn-outline-primary" onclick='openMemberModal(${JSON.stringify(m)})' title="Edit"><i class="fa-solid fa-pen"></i></button>
                 <button class="btn btn-sm btn-outline-danger" onclick="deleteMember('${esc(m.Number)}')" title="Remove"><i class="fa-solid fa-trash"></i></button>
@@ -1195,14 +1315,14 @@ function loadUsers() {
             const rptBadge = Number(u.rptf) > 0
                 ? `<span class="badge bg-primary-subtle text-primary ms-1">rptf:${u.rptf}</span>`
                 : `<span class="badge bg-warning-subtle text-dark ms-1">No Report</span>`;
-            return `<tr class="${u.is_active ? '' : 'table-secondary opacity-75'}">
+            return `<tr class="${u.is_active ? '' : 'table-secondary opacity-75'}" style="cursor:pointer;" onclick="openUserModal(${u.id})" title="Click row to view / edit user">
                 <td class="fw-semibold">${esc(u.username)}</td>
                 <td>${esc(u.full_name)}</td>
                 <td>${esc(u.email)}</td>
                 <td><span class="badge bg-info-subtle text-dark">${esc(u.role_label)}</span>${rptBadge}</td>
                 <td>${outletsTxt}</td>
                 <td>${statusBadge}</td>
-                <td class="text-end text-nowrap">
+                <td class="text-end text-nowrap" onclick="event.stopPropagation()">
                     <button class="btn btn-sm btn-outline-primary" onclick="openUserModal(${u.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
                     ${actionBtn}
                 </td>

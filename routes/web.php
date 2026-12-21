@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/member-levels', [BranchDashboardController::class, 'getMemberLevels']);
         Route::post('/point-quick-setup', [BranchDashboardController::class, 'quickSetupPointRule']);
         Route::post('/point-settings', [BranchDashboardController::class, 'savePointSetting']);
+        Route::put('/point-rules/{ruleId}', [BranchDashboardController::class, 'updatePointRule']);
         Route::patch('/point-rules/{ruleId}/toggle', [BranchDashboardController::class, 'togglePointRule']);
 
         // Members

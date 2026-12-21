@@ -1,0 +1,103 @@
+# Panduan Pengguna — DreamPos Membership Web (`Din Taifung Membership`)
+
+Panduan lengkap penggunaan dan konfigurasi aplikasi **DreamPos Membership** (`D:\PCL\MembershipWeb`) untuk manajemen keanggotaan, aturan perolehan poin (*Earning Point*), penukaran poin (*Redeem*), manajemen member, laporan, dan hak akses pengguna.
+
+---
+
+## 1. Login, Hak Akses (Role), & Lupa Password OTP
+
+### A. Login
+- Buka URL aplikasi (lokal: `http://127.0.0.1:8001/login`).
+- Masukkan **Username atau Email** dan **Password**, lalu klik **Sign In**.
+- Jika lupa password, klik **Forgot Password?** → masukkan **Email** terdaftar → cek OTP 6-digit di email → masukkan OTP dan password baru.
+
+### B. Tipe User (`role_type`) & Pembatasan Akses
+1. **Management (All Access)** (`management_all`):
+   - Akses penuh ke seluruh outlet & brand pada branch.
+   - Dapat mengubah pengaturan **Member Level & Point Rules**, mengelola **Branch Users** (Tambah, Edit, Soft Delete, Restore), serta mengganti **Logo & Judul Branch** (ikon gambar di pojok kiri atas).
+2. **Management (Multi-Outlet)** (`management_limited`):
+   - Akses ke beberapa outlet yang dipilih pada `cld_userxstore`.
+   - Menu **Member Level & Point Rules** bersifat *Read-Only*.
+3. **Outlet Manager** (`outlet_manager`):
+   - Hanya dapat mengakses data 1 outlet yang ditugaskan.
+4. **Member** (`member`):
+   - Hanya melihat profil keanggotaan pribadi, saldo poin, histori transaksi, dan katalog reward yang berlaku di outletnya.
+
+### C. Pembatasan Report (`rptf` & `rptPriv`)
+- **`rptf` (Report Access)**:
+  - `0` (*Restricted*): Menu **Member Reports** disembunyikan dan akses report diblokir.
+  - `1` (*Standard*) atau `5` (*Full*): Dapat membuka seluruh menu **Member Reports**.
+- **`rptPriv` (View Revenue)**:
+  - `1` (*Allowed*): Nominal uang (`Subtotal`, `Tax`, `Service`, `Disc`, `Total`, `Grand Total`) tampil normal.
+  - `0` (*Hide Revenue*): Nominal uang disensor menjadi **`Restricted`**, user hanya melihat jumlah transaksi dan poin.
+
+---
+
+## 2. Pengaturan Earning Point (`Member Level & Point Rules`)
+
+Menu **Member Level & Points** terdiri dari 3 bagian utama. Hanya user **Management (All Access)** yang dapat menyimpan perubahan.
+
+### A. Quick Point Rule Setup (Pengaturan Perolehan Poin)
+Digunakan untuk mengatur rumus berapa poin yang didapatkan member setiap kali berbelanja di POS.
+
+| Field | Penjelasan | Contoh Penggunaan |
+| :--- | :--- | :--- |
+| **Member Tier** | Pilih tier/level member yang akan diatur (`MemberDTF`, `MemberCT`, dll.). | `MemberDTF (1.00x)` |
+| **Calculation Type** | Pilih metode perhitungan poin:<br>• **Type 1: Nominal Spend Step** (`PER_STEP`): Poin dihitung berdasarkan kelipatan nominal belanja.<br>• **Type 2: Percentage of Subtotal** (`PERCENT`): Poin dihitung berdasarkan persentase dari nilai transaksi. | Lihat contoh di bawah |
+| **Spend Step (Rp)** *(Type 1)* | Kelipatan nominal belanja (Rp) untuk mendapatkan poin. | `10000` (setiap Rp 10.000) |
+| **Points Earned per Step** *(Type 1)* | Jumlah poin yang didapat per 1 kelipatan `Spend Step`. | `1` (dapat 1 poin) |
+| **Earn Percentage (%)** *(Type 2)* | Persentase poin yang didapat dari `Base Amount`. | `10` (10% dari transaksi) |
+| **Base Amount** | Dasar nilai transaksi yang dihitung:<br>• `After Discount`: Subtotal dikurangi diskon (sebelum tax & service).<br>• `Subtotal`: Subtotal kotor sebelum diskon, tax, dan service.<br>• `Total Incl. Tax`: Grand Total termasuk tax & service. | `After Discount` *(disarankan)* |
+| **Minimum Transaction (Rp)** | Nilai transaksi minimal agar transaksi berhak mendapat poin. Isi `0` jika tanpa minimal. | `100000` (minimal belanja Rp 100.000) |
+| **Deactivate existing active PURCHASE rules** | Jika dicentang, aturan `PURCHASE` lama untuk tier yang sama otomatis dinonaktifkan agar tidak terjadi perhitungan ganda (*double point*). | **Centang** untuk mengganti aturan lama |
+
+#### Contoh Perhitungan Earning Point:
+- **Skenario Type 1 (Nominal Kelipatan)**:
+  - Pengaturan: `Spend Step = 10000`, `Points Earned per Step = 1`, `Base Amount = After Discount`, `Min Trans = 0`.
+  - Transaksi member (`After Discount`) = **Rp 125.000**.
+  - Perhitungan: $\lfloor 125.000 / 10.000 \rfloor \times 1 = \mathbf{12\text{ poin}}$ (pembulatan ke bawah / `FLOOR`).
+- **Skenario Type 2 (Persentase)**:
+  - Pengaturan: `Earn Percentage = 10%`, `Base Amount = Subtotal`.
+  - Transaksi member (`Subtotal`) = **Rp 125.000**.
+  - Perhitungan: $\lfloor 125.000 \times 10\% \rfloor = \mathbf{12.500\text{ poin}}$ (cocok jika 1 poin = Rp 1).
+- **Live Simulator**: Gunakan kotak **Live Simulator** di bawah form untuk menguji estimasi poin dengan memasukkan nominal di kolom **Sample Bill (Rp)** sebelum menekan tombol **Apply Quick Point Rule**.
+
+---
+
+## 3. Pengaturan Redeem & Tier Multiplier (`Redeem & Tier Multiplier Settings`)
+
+Kartu di sebelah kanan digunakan untuk mengatur **nilai tukar poin saat redeem**, **batas penukaran**, **masa berlaku poin**, serta **pengali tier** (`cld_pointsetting` & `cld_membertype`).
+
+| Field | Penjelasan | Contoh & Efek di POS |
+| :--- | :--- | :--- |
+| **Member Tier** | Pilih tier member yang ingin dilihat/diubah pengaturannya. Saat tier diganti, form otomatis memuat setting yang tersimpan. | `MemberDTF` |
+| **Earn Multiplier (x)** | Pengali poin khusus untuk tier ini terhadap rule dasar (`cld_membertype.EarnMultiplier`). | `1.00` = normal, `1.50` = member tier ini mendapat 1,5× lebih banyak poin. |
+| **Point Value (Rp / Pt)** | Nilai dasar 1 poin untuk referensi/akuntansi earning. | `1.00` atau `1000.00` |
+| **Redeem Value (Rp / Pt)** | **Nilai tukar rupiah per 1 poin saat member membayar / menukar poin di POS.** | Jika diisi `50000.00`, maka **1 poin = potongan Rp 50.000**. Jika diisi `1000.00`, maka **1 poin = Rp 1.000**. |
+| **Min Redeem Pt** | Jumlah poin minimal yang harus dimiliki/ditukar member dalam 1 transaksi redeem. | `10.00` (member baru boleh redeem jika menukar minimal 10 poin). |
+| **Max Redeem (%)** | Batas maksimal persentase dari total tagihan yang boleh dibayar menggunakan poin. | `50.00` (untuk tagihan Rp 200.000, maksimal pembayaran dengan poin adalah Rp 100.000; sisanya wajib dibayar tunai/QRIS/kartu). Isi `100` jika boleh bayar penuh dengan poin. |
+| **Expiry (Months)** | Masa berlaku poin sejak transaksi (dalam bulan). | `12` (poin kedaluwarsa 12 bulan setelah diperoleh). |
+
+> **Tips Penting:** Setelah selesai mengisi, pastikan menekan tombol **Save Point Settings** agar tersimpan ke `cld_pointsetting` dan `cld_membertype`.
+
+---
+
+## 4. Mengedit Data Langsung dengan Klik Baris Tabel
+
+Pada seluruh tabel utama (**Active & Historical Point Rules**, **Members**, dan **Branch Users**), Anda **cukup mengklik di mana saja pada baris data yang diinginkan** (tidak harus menekan tombol kecil di kolom kanan) untuk membuka jendela popup detail & update:
+1. **Tabel `Active & Historical Point Rules`**: Klik baris mana saja untuk membuka popup **Point Rule Detail** (mengubah nama rule, tier, tipe kalkulasi, nominal step/persen, base amount, min trans, atau status aktif). Tombol **Toggle** di kanan tetap berfungsi untuk aktif/nonaktif cepat.
+2. **Tabel `Members`**: Klik baris member untuk membuka popup **Edit Member** (mengubah nama, no HP, email, outlet asal, tier, alamat).
+3. **Tabel `Branch Users`**: Klik baris user untuk membuka popup **Edit User** (mengubah role, outlet yang diizinkan, akses `rptf`/`rptPriv`, atau reset password).
+
+---
+
+## 5. Fitur Lainnya
+- **Outlets & Brands**: Daftar brand dan outlet yang dapat diakses oleh akun Anda (*View Only*).
+- **Rewards**: Katalog hadiah/voucher (`cld_gift`) beserta stok yang tersedia di masing-masing outlet yang Anda akses.
+- **Member Reports** (9 Laporan Standar DreamPos):
+  - *Member Sales Summary*, *Member Sales Detail*, *Top Member Spending*, *Top Member Visit*, *Member Trans Point*, *Member Bonus Point*, *Member POS Transactions*, *Member Reward Point*, dan *Point Adjustment History*.
+  - Mendukung filter **From Date**, **To Date**, **Brand**, **Outlet**, **Member No**, serta **Export CSV** dan **Print**.
+- **Branch Users** *(khusus Management All)*:
+  - Mendukung **Soft Delete** (ikon user-slash): user yang dihapus menjadi *Inactive* dan dapat di-**Restore** kapan saja.
+- **Custom Logo Branch** *(khusus Management All)*:
+  - Klik ikon gambar di samping judul kiri atas (**Din Taifung Membership**) untuk mengunggah logo baru (`PNG/JPG/SVG/WEBP`, maks 2 MB) atau mengubah judul tampilan.

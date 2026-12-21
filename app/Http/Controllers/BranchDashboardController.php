@@ -232,6 +232,43 @@ class BranchDashboardController extends Controller
         return response()->json(['message' => 'Rule status updated.', 'is_active' => $next]);
     }
 
+    public function updatePointRule(Request $request, int $ruleId)
+    {
+        $user = $this->currentUser();
+        $this->ensureManagementAll($user);
+
+        $rule = DB::table('cld_pointrule')->where('RuleID', $ruleId)->first();
+        if (!$rule) {
+            return response()->json(['error' => 'Rule not found.'], 404);
+        }
+
+        $validated = $request->validate([
+            'rule_name'      => 'required|string|max:60',
+            'member_type_id' => 'required|integer|min:1',
+            'calc_type'      => 'required|in:PER_STEP,PERCENT',
+            'base_amount'    => 'required|in:SUBTOTAL,AFTER_DISCOUNT,TOTAL_INCL_TAX',
+            'spend_step'     => 'nullable|numeric|min:0',
+            'point_per_step' => 'nullable|numeric|min:0',
+            'earn_percent'   => 'nullable|numeric|min:0|max:100',
+            'min_trans'      => 'nullable|numeric|min:0',
+            'is_active'      => 'required|boolean',
+        ]);
+
+        DB::table('cld_pointrule')->where('RuleID', $ruleId)->update([
+            'MemberTypeID' => (int) $validated['member_type_id'],
+            'RuleName'     => $validated['rule_name'],
+            'CalcType'     => $validated['calc_type'],
+            'BaseAmount'   => $validated['base_amount'],
+            'SpendStep'    => $validated['calc_type'] === 'PER_STEP' ? (float) ($validated['spend_step'] ?? 0) : 0,
+            'PointPerStep' => $validated['calc_type'] === 'PER_STEP' ? (float) ($validated['point_per_step'] ?? 0) : 0,
+            'EarnPercent'  => $validated['calc_type'] === 'PERCENT' ? (float) ($validated['earn_percent'] ?? 0) : 0,
+            'MinTrans'     => (float) ($validated['min_trans'] ?? 0),
+            'IsActive'     => $validated['is_active'] ? 1 : 0,
+        ]);
+
+        return response()->json(['message' => "Point rule #{$ruleId} updated successfully."]);
+    }
+
     // ==================== 2. LIST MEMBER (SCOPED BY ROLE) ====================
     public function listMembers(Request $request)
     {
