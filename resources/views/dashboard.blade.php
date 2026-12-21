@@ -18,79 +18,10 @@
                     </div>
                     <div class="overflow-hidden">
                         <div class="fw-bold text-truncate" id="sidebar-brand-title">{{ $branding['brand_title'] }}</div>
-                        <div class="text-xs text-slate-400">Single-Branch Membership</div>
+                        <div class="text-xs text-indigo-200">Membership</div>
                     </div>
                 </div>
-                {{-- Member Tier Modal --}}
-<div class="modal fade" id="tierModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="tierModalTitle">Add Member Tier</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="tier-form">
-                <div class="modal-body row g-3">
-                    <input type="hidden" id="tm-id">
-                    <div class="col-md-8">
-                        <label class="form-label small fw-semibold">Tier Name *</label>
-                        <input type="text" id="tm-name" class="form-control" maxlength="30" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Tier Level *</label>
-                        <input type="number" id="tm-level" class="form-control" value="1" min="1" max="99" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Earn Multiplier (x) *</label>
-                        <input type="number" step="0.01" id="tm-mult" class="form-control" value="1.00" min="0.1" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Point Value (Rp) *</label>
-                        <input type="number" step="0.01" id="tm-pval" class="form-control" value="10000" min="0" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Redeem Value (Rp)</label>
-                        <input type="number" step="0.01" id="tm-rval" class="form-control" value="1" min="0">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Min Transaction (Rp)</label>
-                        <input type="number" step="0.01" id="tm-mintrans" class="form-control" value="0" min="0">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Upgrade Min Spend (Rp)</label>
-                        <input type="number" step="0.01" id="tm-upspend" class="form-control" placeholder="Optional">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Upgrade Min Point</label>
-                        <input type="number" step="0.01" id="tm-uppoint" class="form-control" placeholder="Optional">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold">Fee (Rp)</label>
-                        <input type="number" step="0.01" id="tm-fee" class="form-control" value="0" min="0">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold">Valid (Mo)</label>
-                        <input type="number" id="tm-valid" class="form-control" placeholder="Lifetime">
-                    </div>
-                    <div class="col-12">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="tm-active" checked>
-                            <label class="form-check-label small fw-semibold" for="tm-active">Tier is Active</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                    @if($user->isManagementAll() || $user->isManagementLimited())
-                        <button type="submit" class="btn btn-primary">Save Tier</button>
-                    @endif
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-@if($user->isManagementAll())
+                @if($user->isManagementAll())
                     <button type="button" class="btn btn-sm btn-outline-secondary border-0 text-slate-400" data-bs-toggle="modal" data-bs-target="#brandingModal" title="Customize Logo &amp; Title">
                         <i class="fa-solid fa-image"></i>
                     </button>
